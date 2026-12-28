@@ -82,6 +82,8 @@ Both switches are on again after a restart of the game.
 
 With the switch off, the tiles are as the game made them.
 
+To try this without the game, download the [crafting simulation](docs/crafting-simulation.html) and open it in a browser.
+
 ### How fetching works
 
 - Boxes within 30 m of the bench count, and the nearest ones are used first.
@@ -143,6 +145,7 @@ Look in `...\Win64\ue4ss\UE4SS.log` for lines starting with `[IcarusBenchFetch]`
 | `Scripts/box.lua` | The list of supported containers |
 | `Scripts/ui.lua`, `Scripts/fonts.lua`, `Scripts/sounds.lua` | The look of what is added, with the game's own fonts and sounds |
 | `Scripts/tracker.lua` | Keeps track of boxes and windows without repeated scans |
+| `docs/` | An interactive simulation of the crafting window, see [docs/README.md](docs/README.md) |
 | `tests/` | A test of fetching against a stand-in for the game: run `lua5.4 tests/fetch_test.lua` from the repository's folder |
 
 Tested with UE4SS v4.0.0 and the December 2026 version of Icarus, crafting in single player.
