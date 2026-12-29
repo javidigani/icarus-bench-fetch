@@ -15,12 +15,14 @@ It moves items only after you click CRAFT, or OK in the list of repairs, and use
 
 **Status:** crafting from nearby boxes works in single player. Playing on a dedicated server or with others has not been tried yet.
 
+Part of the **Icarus Vanilla+** package: the [Icarus Vanilla+ Mod Manager](https://github.com/javidigani/icarus-vanilla-plus-mod-manager) installs this mod and keeps it up to date. You can also install it on its own, as described below.
+
 ## Install with an AI agent
 
 If you use an AI coding agent that can work with files on your PC (for example Claude Code), paste this prompt into it:
 
 ```text
-Install the Icarus bench fetch mod from https://github.com/javidigani/icarus-bench-fetch on
+Install the Icarus bench fetch mod from https://github.com/javidigani/icarus-vanilla-plus-bench-fetch on
 this Windows PC, following the "Manual install" steps in its README.
 
 1. Find my Icarus install through Steam (check every Steam library folder listed in
@@ -30,9 +32,11 @@ this Windows PC, following the "Manual install" steps in its README.
    stable UE4SS v4.0.0 zip (UE4SS_v4.0.0.zip, not the zDEV one) from
    https://github.com/UE4SS-RE/RE-UE4SS/releases and extract dwmapi.dll and the ue4ss
    folder into Win64.
-3. Copy the IcarusBenchFetch folder from the repository into Win64\ue4ss\Mods\, keeping its
+3. Copy the IcarusVanillaPlus_BenchFetch folder from the repository into Win64\ue4ss\Mods\, keeping its
    enabled.txt file. If the folder is already there, replace the mod's files with the new
    ones.
+   If there is a folder called IcarusBenchFetch, the mod's earlier name, rename it to
+   IcarusVanillaPlus_BenchFetch before copying, and remove its line from Mods\mods.txt if it has one.
 4. Only add new files or update this mod's own. Don't change, move or delete any existing
    game file, and don't touch my save data.
 5. Before each step, tell me what you will download or copy and where, and wait for my OK.
@@ -50,10 +54,16 @@ No mod manager is needed (no Vortex, no Icarus Mod Manager). You only copy UE4SS
 2. Extract `dwmapi.dll` and the `ue4ss` folder into
    `<Steam library>\steamapps\common\Icarus\Icarus\Binaries\Win64`.
    These are new files; no existing game file is changed.
-3. Copy the `IcarusBenchFetch` folder from this repository into
-   `...\Win64\ue4ss\Mods\`, so you end up with `...\Win64\ue4ss\Mods\IcarusBenchFetch\Scripts\main.lua`.
+3. Copy the `IcarusVanillaPlus_BenchFetch` folder from this repository into
+   `...\Win64\ue4ss\Mods\`, so you end up with `...\Win64\ue4ss\Mods\IcarusVanillaPlus_BenchFetch\Scripts\main.lua`.
    The `enabled.txt` file inside it turns the mod on.
 4. Start Icarus and load into a prospect. Open a crafting bench and pick a recipe. The nearby amounts and the switch are under the CRAFT button.
+
+### Updating
+
+Close Icarus and replace the mod's folder with the new one.
+
+The folder was called `IcarusBenchFetch` before. If you have that one, close Icarus, rename it to `IcarusVanillaPlus_BenchFetch`, and copy the new folder over it. If `ue4ss\Mods\mods.txt` has a line for `IcarusBenchFetch`, delete that line. If both folders are there and turned on, only the old one runs.
 
 ### Dedicated server
 
@@ -97,7 +107,7 @@ The skinning bench is left out, because it takes a carcass and not materials fro
 
 ## Supported containers
 
-The mod takes materials from containers that only store things, the same ones that [Icarus Box Sorting](https://github.com/javidigani/icarus-box-sorting) works on. Neither mod needs the other.
+The mod takes materials from containers that only store things, the same ones that [Icarus Box Sorting](https://github.com/javidigani/icarus-vanilla-plus-box-sorting) works on. Neither mod needs the other.
 
 | Kind | Containers |
 |---|---|
@@ -115,15 +125,15 @@ The mod takes materials from containers that only store things, the same ones th
 
 The mod should save you some carrying, not run your base for you. It doesn't take from food storage, animal and plant containers, other benches and machines, or portable storage. It also has no button to empty your backpack into boxes, because putting things away is part of the game.
 
-The list is in `IcarusBenchFetch/Scripts/box.lua`.
+The list is in `IcarusVanillaPlus_BenchFetch/Scripts/box.lua`.
 
 ## Uninstall
 
-Delete the `IcarusBenchFetch` folder. Nothing else is lost with it. To remove UE4SS entirely, delete `dwmapi.dll` and the `ue4ss` folder from `Win64`.
+Delete the `IcarusVanillaPlus_BenchFetch` folder. Nothing else is lost with it. To remove UE4SS entirely, delete `dwmapi.dll` and the `ue4ss` folder from `Win64`.
 
 ## Troubleshooting
 
-Look in `...\Win64\ue4ss\UE4SS.log` for lines starting with `[IcarusBenchFetch]`.
+Look in `...\Win64\ue4ss\UE4SS.log` for lines starting with `[IcarusVanillaPlus_BenchFetch]`.
 
 - **A box isn't counted:** check that it is a [supported container](#supported-containers) within 30 m of the bench. The log has a line like `counted 6 boxes in range, 6 with something in them`.
 - **CRAFT stays off although all tiles are purple or green:** the bench's queue is full, or it needs water, power, fuel or a container to fill.
@@ -135,6 +145,7 @@ Look in `...\Win64\ue4ss\UE4SS.log` for lines starting with `[IcarusBenchFetch]`
 | Path | What it does |
 | --- | --- |
 | `Scripts/main.lua` | Entry point: follows the open window and runs a fetch, then the craft or the repairs |
+| `Scripts/renamed.lua` | Keeps the mod from running twice while a copy under its earlier name is still turned on |
 | `Scripts/window.lua` | Finds the open bench window, reads what's missing, and adds the lines and the switch |
 | `Scripts/craft.lua` | The game's CRAFT button |
 | `Scripts/repair.lua` | The repair bench's list of repairs and its OK button |
