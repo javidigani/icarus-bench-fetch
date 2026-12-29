@@ -13,7 +13,7 @@ A mod for crafting and repairing from nearby storage in the Steam game **Icarus*
 
 It moves items only after you click CRAFT, or OK in the list of repairs, and uses the game's own transfer. It does not change any recipe or game file, does not edit your save, and keeps no files of its own.
 
-**Status:** crafting at benches from nearby boxes works in single player. Crafting by hand is new and has not been tried in the game yet. Playing on a dedicated server or with others has not been tried yet.
+**Status:** crafting from nearby boxes works in single player, at benches and by hand. Playing on a dedicated server or with others has not been tried yet.
 
 Part of the **Icarus Vanilla+** package: the [Icarus Vanilla+ Mod Manager](https://github.com/javidigani/icarus-vanilla-plus-mod-manager) installs these mods, keeps them up to date and turns each one on or off.
 
@@ -172,7 +172,7 @@ Look in `...\Win64\ue4ss\UE4SS.log` for lines starting with `[IcarusVanillaPlus_
 | `docs/` | An interactive simulation of the crafting window, see [docs/README.md](docs/README.md) |
 | `tests/` | A test of fetching against a stand-in for the game: run `lua5.4 tests/fetch_test.lua` from the repository's folder |
 
-Tested with UE4SS v4.0.0 and the December 2026 version of Icarus, crafting at benches in single player.
+Tested with UE4SS v4.0.0 and the December 2026 version of Icarus, crafting at benches and by hand in single player.
 
 ## How does this mod control performance impact and lag?
 
