@@ -8,6 +8,6 @@ Crafting with the mod at the Machining Bench. Pick one of three recipes, change 
 
 GitHub shows the file as code. To use it, open it on GitHub, press **Download raw file**, and open the download in a browser. It is a single file that needs no internet connection.
 
-The item pictures are drawn for this page and are not game art. The recipes come from the game's data. The amounts are made up, your backpack and the bench count as one stock, and the bench window is wider and lower than in the game. Repairs are not included.
+The item pictures come from screenshots of the game, and the recipes from its data. The pictures belong to the makers of Icarus and are not covered by this repository's license. The amounts are made up, your backpack and the bench count as one stock, and the bench window is wider and lower than in the game.
 
 The page contains the fonts Oxanium and Saira, which are under the [SIL Open Font License 1.1](https://openfontlicense.org) and not under this repository's license.
