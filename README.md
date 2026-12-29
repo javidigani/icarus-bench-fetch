@@ -13,7 +13,7 @@ A mod for crafting and repairing from nearby storage in the Steam game **Icarus*
 
 It moves items only after you click CRAFT, or OK in the list of repairs, and uses the game's own transfer. It does not change any recipe or game file, does not edit your save, and keeps no files of its own.
 
-**Status:** crafting from nearby boxes works in single player. Repairs have only been tested in a simulation, not in the game yet. Playing on a dedicated server or with others has not been tried either.
+**Status:** crafting from nearby boxes works in single player. Playing on a dedicated server or with others has not been tried yet.
 
 ## Install with an AI agent
 
