@@ -1,31 +1,48 @@
--- The game's Craft button: whether it can be used, switching it on while the missing materials
+-- The game's Craft button, at a bench or in the player's own crafting screen: whether it can be used, switching it on while the missing materials
 -- are in nearby boxes, and pressing it once they have arrived.
 
 local UI = require("ui")
 
 local Craft = { log = function(_) end }
 
--- What the game runs when its Craft button is clicked.
-local EVENT = "BndEvt__CraftButton2_K2Node_ComponentBoundEvent_6_Clicked__DelegateSignature"
+-- For each screen: its Craft button, what the game runs when that is clicked, and the recipe it
+-- would craft. The recipe is handed on as the game's own struct, never as a copy.
+local BENCH = {
+    button = function(screen) return screen.CraftButton2 end,
+    event = "BndEvt__CraftButton2_K2Node_ComponentBoundEvent_6_Clicked__DelegateSignature",
+    recipe = function(screen) return screen:GetCraftingPreview().UMG_RecipeElement.ProcessorRecipe end,
+}
+local PLAYER = {
+    button = function(screen) return screen.CraftButton end,
+    event = "BndEvt__UMG_BasicButton_K2Node_ComponentBoundEvent_0_Clicked__DelegateSignature",
+    recipe = function(screen) return screen.Recipe end,
+}
+local function partsOf(open) return open.onPlayer and PLAYER or BENCH end
 
--- The recipe the Craft button would craft. Handed on as the game's own struct, never as a copy.
-local function recipeOf(screen) return screen:GetCraftingPreview().UMG_RecipeElement.ProcessorRecipe end
+-- The name of the recipe on the screen, or nil.
+function Craft.recipeName(open)
+    local ok, name = pcall(function() return partsOf(open).recipe(open.screen).RowName:ToString() end)
+    return ok and name ~= "None" and name or nil
+end
 
 -- True when the game itself can craft the recipe with what the player and the bench hold.
-function Craft.possible(screen)
+function Craft.possible(open)
+    local screen, out = open.screen, {}
     if screen.QueueFull then return false end
-    local out = {}
-    screen:CanQueueItem(recipeOf(screen), out)
+    screen:CanQueueItem(partsOf(open).recipe(screen), out)
     return out.Craftable == true
 end
 
 -- True when nothing but materials keeps the bench from crafting: there is room in the queue, and
 -- water, fuel and the container to fill are there if the recipe needs them.
-function Craft.onlyLacksMaterials(screen)
+function Craft.onlyLacksMaterials(open)
+    local screen, grid = open.screen, open.grid
     if screen.QueueFull then return false end
-    local out, grid = {}, screen.RequiredElements
-    screen:IsContainerValid(recipeOf(screen), out)
-    if not out.Valid then return false end
+    if not open.onPlayer then       -- only benches fill containers
+        local out = {}
+        screen:IsContainerValid(BENCH.recipe(screen), out)
+        if not out.Valid then return false end
+    end
     for i = 0, grid:GetChildrenCount() - 1 do
         local w = grid:GetChildAt(i)
         if UI.valid(w) and w:GetClass():GetFName():ToString() == "UMG_RecipeInputResource_C" and not w.Output then
@@ -38,33 +55,39 @@ function Craft.onlyLacksMaterials(screen)
 end
 
 -- Crafts, exactly as a click on the button does.
-function Craft.press(screen) screen[EVENT](screen, screen.CraftButton2) end
+function Craft.press(open)
+    local parts, screen = partsOf(open), open.screen
+    screen[parts.event](screen, parts.button(screen))
+end
 
 -- Lies over the Craft button and takes its clicks, so the materials can be fetched first.
-local function addCover(screen, panel)
-    local tree = screen.WidgetTree
+local function addCover(open)
+    local button = partsOf(open).button(open.screen)
+    -- At a bench the button lies in an overlay. In the player's screen it doesn't, but it has one inside.
+    local tree = open.onPlayer and button.WidgetTree or open.screen.WidgetTree
+    local overlay = open.onPlayer and button.HighlightFlagOverlay or button:GetParent()
     local widget, cover = UI.cover(tree)
-    local slot = screen.CraftButton2:GetParent():AddChildToOverlay(widget)
+    local slot = overlay:AddChildToOverlay(widget)
     slot:SetHorizontalAlignment(UI.STRETCH)
     slot:SetVerticalAlignment(UI.STRETCH)
-    panel.cover = cover
+    open.panel.cover = cover
 end
 
 -- on: the button can be used and its clicks are ours. Call every frame, because the game
 -- switches the button off again whenever it looks at the recipe. possible: from Craft.possible.
 function Craft.take(open, on, possible)
-    local screen, panel = open.screen, open.panel
+    local button, panel = partsOf(open).button(open.screen), open.panel
     if not on and not panel.taken then return end
-    if on and not (panel.cover and UI.find(panel.cover.cb)) then addCover(screen, panel) end
+    if on and not (panel.cover and UI.find(panel.cover.cb)) then addCover(open) end
     local cover = UI.find(panel.cover.cb)
     if not cover then panel.taken = false; return end
     if on ~= panel.taken then
         panel.taken = on
         cover:SetIsChecked(false)
         cover:SetVisibility(on and UI.VISIBLE or UI.COLLAPSED)
-        if not on and not possible then screen.CraftButton2:SetDisabled(true) end
+        if not on and not possible then button:SetDisabled(true) end
     end
-    if on and not screen.CraftButton2.ImageButton:GetIsEnabled() then screen.CraftButton2:SetDisabled(false) end
+    if on and not button.ImageButton:GetIsEnabled() then button:SetDisabled(false) end
 end
 
 -- True once for each click on the Craft button while it is ours. Call every frame.

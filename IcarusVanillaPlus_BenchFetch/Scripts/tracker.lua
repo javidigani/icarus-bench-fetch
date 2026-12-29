@@ -1,7 +1,8 @@
 -- Keeps lists of game objects by their path name instead of by reference.
 -- The game tells us (NotifyOnNewObject) whenever one is created, and each use looks
 -- the object up again by name (a cheap hash lookup). Objects the game has deleted
--- simply aren't found any more, so we never touch freed memory, and we never need
+-- simply aren't found any more, so we never touch freed memory. But looking for one that is gone
+-- stops the game for about 50 ms, so forget a name beforehand where that can be known. We never need
 -- to scan every object in the game (FindAllOf), which is what causes hitches.
 
 local Tracker = { log = function(_) end }
@@ -65,6 +66,11 @@ function Tracker.each(key, fn)
         list.version = list.version + 1
         list.changedAt = os.time()
     end
+end
+
+-- Drops one object, for when it is about to be deleted. May be called from within Tracker.each.
+function Tracker.forget(key, path)
+    if lists[key] then lists[key].names[path] = nil end
 end
 
 function Tracker.version(key) return lists[key] and lists[key].version or 0 end

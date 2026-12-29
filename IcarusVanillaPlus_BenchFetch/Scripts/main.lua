@@ -2,7 +2,8 @@
 -- Adds to the game's bench windows how much of each ingredient is in the storage boxes around the
 -- bench. While the switch is on and the boxes hold everything that is missing, the Craft button
 -- can be used: a click brings only the missing amounts and then crafts. The OK button of
--- the repair bench's list of repairs works the same way. Ingredients that nearby boxes cover show
+-- the repair bench's list of repairs works the same way, and so does the player's own crafting
+-- screen, with the boxes around the player. Ingredients that nearby boxes cover show
 -- purple in the game's own tiles. Nothing moves without a click.
 
 local Renamed = require("renamed")
@@ -22,6 +23,7 @@ local Fetch = require("fetch")
 local Repair = require("repair")
 local Queue = require("queue")
 local Craft = require("craft")
+local Tiles = require("tiles")
 
 local LOOK_SECONDS = 0.25       -- how often to read the recipe's amounts again
 local ARRIVE_SECONDS = 2        -- how long to wait until the bench sees what was fetched
@@ -30,7 +32,7 @@ local REPAIR_HINT = "OK fetches only what's missing, then repairs."
 local RESULT_SECONDS = 5        -- how long to say that a craft was started
 
 local function log(msg) print("[IcarusVanillaPlus_BenchFetch] " .. msg .. "\n") end
-for _, part in ipairs({ Tracker, UI, Contents, Items, Sounds, Window, Nearby, Fetch, Repair, Queue, Craft, require("tiles"), require("fonts") }) do part.log = log end
+for _, part in ipairs({ Tracker, UI, Contents, Items, Sounds, Window, Nearby, Fetch, Repair, Queue, Craft, Tiles, require("fonts") }) do part.log = log end
 
 local valid = UI.valid
 
@@ -54,6 +56,7 @@ local ingredients, nextLook = {}, 0
 local recipe = nil              -- see Window.recipe
 local possible = false          -- the game itself can craft the recipe
 local ready = false             -- it can't, but it could with what is in nearby boxes
+local making = nil              -- the choice whose craft is under way, see lookAtQueue
 local carried = nil             -- a result to show in the next window: { text, till }
 
 local function say(text, till) result, resultTill = text, till end
@@ -77,6 +80,19 @@ local function enoughNearby(list, nearby)
     end
     return true
 end
+
+-- Notes whether the recipe on the screen is being crafted. Its materials have been brought by then,
+-- so the tiles stay green until it is done or the player chooses another amount.
+local function lookAtQueue(open)
+    local name = not open.repairBench and Craft.recipeName(open)
+    if not name or not Queue.holds(open.processing, name) then
+        making = nil
+    elseif not making then
+        making = choice(open, ingredients)
+    end
+end
+
+local function isMaking(open) return making ~= nil and #ingredients > 0 and making == choice(open, ingredients) end
 
 -- A click on Craft or OK while materials are missing: fetch them, then craft or repair.
 -- order: { repair, what, till, moved, listed }. what: the choice at the click. listed: the game was
@@ -102,14 +118,15 @@ end
 local function finishCraft(pc, open, now)
     if choice(open, Window.ingredients(open, pc.Pawn)) ~= order.what then
         say("Not crafted, because the recipe or the amount changed.")
-    elseif Craft.possible(open.screen) then
-        Craft.press(open.screen)
+    elseif Craft.possible(open) then
+        Craft.press(open)
         if order.moved > 0 then say("Fetched " .. order.moved .. " items, then started the craft.", now + RESULT_SECONDS) end
+        making = order.what
         log("pressed Craft")
     elseif now < order.till then
         return
     else
-        say("The materials are here, but the bench can't craft this now.")
+        say("The materials are here, but this can't be crafted now.")
     end
     order, nextLook = nil, 0
 end
@@ -139,9 +156,10 @@ end
 local function forget()
     Repair.release()
     job, order, bench, recipe, ingredients, nextLook = nil, nil, nil, nil, {}, 0
-    possible, ready = false, false
+    possible, ready, making = false, false, nil
     say("")
     Nearby.reset()
+    Tiles.forget()
 end
 
 local function look(pc, open, nearby)
@@ -158,8 +176,9 @@ local function look(pc, open, nearby)
         ready = use.repair and Repair.known() and open.popup ~= nil and enoughNearby(ingredients, nearby)
         return
     end
-    possible = Craft.possible(open.screen)
-    ready = use.craft and not possible and enoughNearby(ingredients, nearby) and Craft.onlyLacksMaterials(open.screen)
+    lookAtQueue(open)
+    possible = Craft.possible(open)
+    ready = use.craft and not possible and enoughNearby(ingredients, nearby) and Craft.onlyLacksMaterials(open)
 end
 
 local function fetchDone(open, now)
@@ -199,7 +218,7 @@ local function tick()
     end
     if not address then return end
 
-    local open = Window.open()
+    local open = Window.open(pc)
     if not open then
         if bench then forget() end
         return
@@ -209,7 +228,7 @@ local function tick()
         forget()
         order, bench, nearby = same, open.path, nil     -- the new list is still the same order
     end
-    if now >= nextLook then
+    if now >= nextLook or Window.remade(open, ingredients) then
         nextLook = now + LOOK_SECONDS
         look(pc, open, nearby)
         if carried then
@@ -219,9 +238,10 @@ local function tick()
     end
     if resultTill and now >= resultTill then say("") end
     nearby = #ingredients > 0 and Nearby.count(open.actor, ingredients, now) or nil
-    local hint = ready and result == "" and (open.repairBench and REPAIR_HINT or CRAFT_HINT) or result
+    local hint = open.repairBench and REPAIR_HINT or not open.onPlayer and CRAFT_HINT or ""     -- no room for it there
+    hint = ready and result == "" and hint or result
     local which = open.repairBench and "repair" or "craft"
-    if Window.update(open, ingredients, nearby, use[which], hint) then
+    if Window.update(open, ingredients, nearby, use[which], hint, isMaking(open)) then
         Sounds.play(pc, Sounds.CLICK)
         use[which], nextLook = not use[which], 0
         if not use[which] then ready = false end

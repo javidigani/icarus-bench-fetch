@@ -1,19 +1,19 @@
 # Icarus Bench Fetch
 
-A mod for crafting and repairing from nearby storage in the Steam game **Icarus**, built as a [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS) Lua mod. Click CRAFT, and the bench brings over only what's missing from the crates and cupboards around it.
+A mod for crafting and repairing from nearby storage in the Steam game **Icarus**, built as a [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS) Lua mod. Click CRAFT, and only what's missing is brought over from the crates and cupboards nearby.
 
 **For players who love Icarus but can't play it every day.** These mods don't play the game for you. They get you back into it faster. This one helps you **find your things**. Gathering materials and filling your boxes is still up to you: the mod never puts anything away for you, and it leaves food storage alone.
 
-- Shows how much of each ingredient is in the storage boxes around the bench.
+- Shows how much of each ingredient is in the storage boxes around the bench, or around you when you craft by hand.
 - Turns the game's ingredient tiles purple when nearby boxes hold what you're missing, and highlights what they're short of.
 - Makes CRAFT usable when your boxes cover everything that's missing. One click fetches those materials and starts the craft.
 - Takes only the missing amounts, also when you craft several at once.
-- Does the same for the repair bench.
+- Does the same for the repair bench, and for what you craft by hand in your own crafting screen.
 - Has a switch in the window, so you can go back to the normal game at any time.
 
 It moves items only after you click CRAFT, or OK in the list of repairs, and uses the game's own transfer. It does not change any recipe or game file, does not edit your save, and keeps no files of its own.
 
-**Status:** crafting from nearby boxes works in single player. Playing on a dedicated server or with others has not been tried yet.
+**Status:** crafting at benches from nearby boxes works in single player. Crafting by hand is new and has not been tried in the game yet. Playing on a dedicated server or with others has not been tried yet.
 
 Part of the **Icarus Vanilla+** package: the [Icarus Vanilla+ Mod Manager](https://github.com/javidigani/icarus-vanilla-plus-mod-manager) installs these mods, keeps them up to date and turns each one on or off.
 
@@ -83,11 +83,11 @@ The mod runs on the PC of the player who uses it and is written to need nothing 
 
 ## Controls
 
-There are no keys. Everything is in the bench's own window.
+There are no keys. Everything is in the bench's own window, and in the crafting screen of your own menu.
 
 | Control | What it does |
 | --- | --- |
-| CRAFT FROM NEARBY BOXES | The switch under the CRAFT button. On by default. Off, benches work as in the normal game, and you still see the nearby amounts. |
+| CRAFT FROM NEARBY BOXES | The switch under the CRAFT button. On by default. It is the same switch for benches and for your own crafting screen. Off, crafting works as in the normal game, and you still see the nearby amounts. |
 | CRAFT | With the switch on, fetches what's missing and then crafts. |
 | REPAIR FROM NEARBY BOXES | The same switch in the repair bench's list of repairs. It is separate from the one for crafting. |
 | OK, in the list of repairs | With the switch on, fetches what's missing and then repairs. |
@@ -98,7 +98,7 @@ Both switches are on again after a restart of the game.
 
 | Tile | Meaning |
 | --- | --- |
-| Green | You or the bench have enough. |
+| Green | You or the bench have enough, or the recipe on screen is being crafted. |
 | Purple | You don't have enough, but nearby boxes hold the rest. |
 | Red | Nearby boxes don't hold enough either. |
 
@@ -108,11 +108,11 @@ To try this without the game, download the [crafting simulation](docs/simulation
 
 ### How fetching works
 
-- Boxes within 30 m of the bench count, and the nearest ones are used first.
+- Boxes within 30 m of the bench count, or within 30 m of you in your own crafting screen, and the nearest ones are used first.
 - The amount is what the recipe needs for the number of crafts you chose, less what you and the bench already have. Materials that queued crafts still need are not counted as yours to use.
 - Nothing is fetched unless the boxes cover everything that's missing. For repairs, OK then repairs only what you already have the materials for, as in the normal game.
 - Water, power and fuel can't be fetched. If one of them is what's missing, CRAFT stays off.
-- Materials go into the bench, or into your backpack when the bench has no room. Repair materials always go into your backpack.
+- Materials go into the bench, or into your backpack when the bench has no room. Repair materials, and materials for what you craft by hand, always go into your backpack.
 - If something goes wrong on the way, such as a full backpack or another player taking the materials, nothing is crafted or repaired and the window says why. What was already fetched stays with you.
 
 The skinning bench is left out, because it takes a carcass and not materials from a box.
@@ -147,8 +147,8 @@ Delete the `IcarusVanillaPlus_BenchFetch` folder. Nothing else is lost with it. 
 
 Look in `...\Win64\ue4ss\UE4SS.log` for lines starting with `[IcarusVanillaPlus_BenchFetch]`.
 
-- **A box isn't counted:** check that it is a [supported container](#supported-containers) within 30 m of the bench. The log has a line like `counted 6 boxes in range, 6 with something in them`.
-- **CRAFT stays off although all tiles are purple or green:** the bench's queue is full, or it needs water, power, fuel or a container to fill.
+- **A box isn't counted:** check that it is a [supported container](#supported-containers) within 30 m of the bench, or of you when you craft by hand. The log has a line like `counted 6 boxes in range, 6 with something in them`.
+- **CRAFT stays off although all tiles are purple or green:** the queue is full, or it needs water, power, fuel or a container to fill.
 - **The window says "Not moved":** the game refused the transfer. The log has a line starting with `no effect:` for each try.
 - **The tiles don't turn purple, but the rest works:** look for `no purple tiles` in the log.
 
@@ -158,11 +158,11 @@ Look in `...\Win64\ue4ss\UE4SS.log` for lines starting with `[IcarusVanillaPlus_
 | --- | --- |
 | `Scripts/main.lua` | Entry point: follows the open window and runs a fetch, then the craft or the repairs |
 | `Scripts/renamed.lua` | Keeps the mod from running twice while a copy under its earlier name is still turned on |
-| `Scripts/window.lua` | Finds the open bench window, reads what's missing, and adds the lines and the switch |
-| `Scripts/craft.lua` | The game's CRAFT button |
+| `Scripts/window.lua` | Finds the open bench window or your own crafting screen, reads what's missing, and adds the lines and the switch |
+| `Scripts/craft.lua` | The game's CRAFT buttons, on benches and in your own crafting screen |
 | `Scripts/repair.lua` | The repair bench's list of repairs and its OK button |
-| `Scripts/tiles.lua` | The purple ingredient tiles |
-| `Scripts/nearby.lua`, `Scripts/contents.lua` | Counting what is in the boxes around the bench |
+| `Scripts/tiles.lua` | The colors of the ingredient tiles |
+| `Scripts/nearby.lua`, `Scripts/contents.lua` | Counting what is in the boxes nearby |
 | `Scripts/fetch.lua` | Moving the missing amounts |
 | `Scripts/queue.lua`, `Scripts/items.lua` | What queued crafts still need, and the game's own item names and recipes |
 | `Scripts/box.lua` | The list of supported containers |
@@ -171,16 +171,16 @@ Look in `...\Win64\ue4ss\UE4SS.log` for lines starting with `[IcarusVanillaPlus_
 | `docs/` | An interactive simulation of the crafting window, see [docs/README.md](docs/README.md) |
 | `tests/` | A test of fetching against a stand-in for the game: run `lua5.4 tests/fetch_test.lua` from the repository's folder |
 
-Tested with UE4SS v4.0.0 and the December 2026 version of Icarus, crafting in single player.
+Tested with UE4SS v4.0.0 and the December 2026 version of Icarus, crafting at benches in single player.
 
 ## How does this mod control performance impact and lag?
 
 Icarus can lag on its own, so this mod is built to stay out of the way:
 
-- **Boxes are only read while a bench is open.** With a recipe on screen, the mod reads one box per frame, and starts a new count 2 seconds after the last one. With no bench open, no box is read.
+- **Boxes are only read while a bench or your own crafting screen is open.** With a recipe on screen, the mod reads one box per frame, and starts a new count 2 seconds after the last one. Otherwise no box is read.
 - **No full-object scans during play.** Scanning every object in the game is what usually causes hitches in UE4SS mods. This mod scans when a world loads or is first used, for the boxes and windows that already exist. After that the game tells it when new ones appear, and it looks them up by name. The game's fonts and item tables are each found once, the first time they are needed.
 - **Network traffic only when you click.** A fetch sends the server one transfer at a time and waits for its effect before the next. If the game keeps refusing them, it stops.
-- **Light per-frame work.** Each frame it checks whether a bench is open. The recipe's amounts are read 4 times a second, and texts and colors change only when they are different.
+- **Light per-frame work.** Each frame it checks whether a bench or your crafting screen is open. The recipe's amounts are read 4 times a second, and texts and colors change only when they are different.
 - **Nothing extra to load.** Fonts, sounds and the purple frame are the game's own.
 
 It has not been measured on a busy dedicated server yet.
