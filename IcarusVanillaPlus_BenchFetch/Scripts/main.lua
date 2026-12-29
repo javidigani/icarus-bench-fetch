@@ -24,6 +24,7 @@ local Repair = require("repair")
 local Queue = require("queue")
 local Craft = require("craft")
 local Tiles = require("tiles")
+local Bar = require("bar")
 
 local LOOK_SECONDS = 0.25       -- how often to read the recipe's amounts again
 local ARRIVE_SECONDS = 2        -- how long to wait until the bench sees what was fetched
@@ -186,6 +187,7 @@ local function fetchDone(open, now)
     local moved = job.moved
     log("done: " .. moved .. " items moved. " .. (short or "Fetched everything."))
     say(short or "Fetched everything.")
+    if moved > 0 then Bar.did() end
     job = nil
     Nearby.reset()
     if order then
@@ -279,4 +281,5 @@ else
     LoopInGameThreadWithDelay(16, safeTick)
 end
 
+Bar.tell("", false)
 log("loaded")

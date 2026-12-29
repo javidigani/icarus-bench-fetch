@@ -158,6 +158,7 @@ Look in `...\Win64\ue4ss\UE4SS.log` for lines starting with `[IcarusVanillaPlus_
 | --- | --- |
 | `Scripts/main.lua` | Entry point: follows the open window and runs a fetch, then the craft or the repairs |
 | `Scripts/renamed.lua` | Keeps the mod from running twice while a copy under its earlier name is still turned on |
+| `Scripts/bar.lua` | Tells the optional Icarus Vanilla+ icon bar when to light this mod's icon |
 | `Scripts/window.lua` | Finds the open bench window or your own crafting screen, reads what's missing, and adds the lines and the switch |
 | `Scripts/craft.lua` | The game's CRAFT buttons, on benches and in your own crafting screen |
 | `Scripts/repair.lua` | The repair bench's list of repairs and its OK button |
