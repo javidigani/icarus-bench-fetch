@@ -15,9 +15,13 @@ local FRAME = "M_ItemSlot_Exotic"
 local FRAME_PATH = "/Game/Assets/2DArt/UI/Inventory/" .. FRAME .. "." .. FRAME
 local FRAME_SCALE = 116 / 140
 
+local loaded = false            -- the game may drop the frame again after a window has closed
+
 local function frame()
-    if not UI.find(FRAME_PATH) then LoadAsset(FRAME_PATH) end
-    return UI.find(FRAME_PATH) or error("the game has no such frame")
+    if not loaded then loaded = true; LoadAsset(FRAME_PATH) end
+    local found = UI.find(FRAME_PATH)
+    if not found then LoadAsset(FRAME_PATH); found = UI.find(FRAME_PATH) end
+    return found or error("the game has no such frame")
 end
 
 local GREEN_STATE, GREEN_IMAGE = 2, "Slot_Valid"     -- the game's own look for "enough"
@@ -81,7 +85,7 @@ end
 local function update(painted, ingredients, nearby, on, open, making)
     local repair = open.repairBench ~= nil
     local grid = open.grid and UI.pathOf(open.grid) or nil
-    local before, looks, wanted = shown and shown.grid == grid and shown.looks or {}, {}, {}
+    local before, looks, wanted, there = shown and shown.grid == grid and shown.looks or {}, {}, {}, {}
     for _, g in ipairs(ingredients) do
         local look
         if on and (making or nearby and nearby[g.key]) then
@@ -90,12 +94,12 @@ local function update(painted, ingredients, nearby, on, open, making)
             look = before[g.key]                -- still counting
         end
         looks[g.key] = look
-        for _, path in ipairs(g.tiles) do wanted[path] = look end
+        for _, path in ipairs(g.tiles) do wanted[path], there[path] = look, true end
     end
     shown = { grid = grid, looks = looks, painted = painted }
     for path, look in pairs(painted) do
-        if not wanted[path] then
-            local tile = UI.find(path)
+        if not wanted[path] and ingredients[1] then
+            local tile = there[path] and UI.find(path)      -- the game may have deleted the others
             painted[path] = nil
             if tile and repair then paintRepair(tile, nil, look) elseif tile then paint(tile, nil) end
         end
@@ -111,12 +115,14 @@ end
 
 local broken = false
 
-local hooked = false
+local hooked, tries = false, 0
 
 -- The game paints a tile again on every change of the materials, once for each item that is
 -- crafted. Ours goes back on right after that, in the same frame, so the tiles don't flicker.
 local function keepLooks()
-    if hooked or not UI.find(PAINT) then return end
+    if hooked or tries >= 3 or not (shown and shown.grid and next(shown.looks)) then return end
+    tries = tries + 1           -- looking for something that isn't there is slow
+    if not UI.find(PAINT) then Tiles.log("the game's paint of a tile is not there"); return end
     hooked = true
     RegisterHook(PAINT, function(context)
         if painting or broken or not shown or not shown.grid then return end
@@ -151,6 +157,6 @@ function Tiles.update(...)
 end
 
 -- Call when the window has closed.
-function Tiles.forget() shown = nil end
+function Tiles.forget() shown, loaded = nil, false end
 
 return Tiles

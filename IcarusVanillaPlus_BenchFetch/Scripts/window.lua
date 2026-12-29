@@ -29,9 +29,10 @@ end)
 
 local panels = {}               -- by window path: the paths of what was added
 local broken = {}               -- windows where adding failed
+local opened = {}               -- windows that have been on screen
 
 function Window.onWorld()
-    panels, broken = {}, {}
+    panels, broken, opened = {}, {}, {}
     Tracker.clear("bench")
     Tracker.seed("bench")
     Tracker.seed("bench", Repair.BENCH)
@@ -147,6 +148,25 @@ local function openPlayerScreen(controller)
         processing = processing, onPlayer = true }
 end
 
+-- True while a widget is part of what the game draws, also when it is hidden.
+local function attached(w)
+    for _ = 1, MAX_DEPTH do
+        if not w then return false end
+        if inViewport(w) then return true end
+        w = around(w)
+    end
+    return false
+end
+
+-- The game makes a new window each time a bench is opened, and deletes the closed one later. Looking
+-- for a deleted one stops the game for a moment, so a closed window is forgotten right away.
+local function forgetClosed(closed)
+    for _, path in ipairs(closed) do
+        panels[path], broken[path], opened[path] = nil, nil, nil
+        Tracker.forget("bench", path)
+    end
+end
+
 local function processingOf(actor)
     return actor:GetComponentByClass(StaticFindObject("/Script/Icarus.ProcessingComponent"))
 end
@@ -156,9 +176,16 @@ end
 -- (onPlayer). The last two are only there for a list of repairs: the window behind it and the one
 -- around it. The objects are only good until the end of the frame.
 function Window.open(controller)
-    local open, bench, hidden = nil, nil, nil
+    local open, bench, hidden, closed, closedBench = nil, nil, nil, {}, {}
     Tracker.each("bench", function(screen)
         local isBench, isShown = className(screen) == Repair.BENCH, shown(screen)
+        local path = UI.pathOf(screen)
+        if isShown then
+            opened[path] = true
+        elseif opened[path] and not attached(screen) then
+            local list = isBench and closedBench or closed
+            list[#list + 1] = path
+        end
         if isBench and isShown then
             bench = screen
         elseif isBench then
@@ -168,6 +195,8 @@ function Window.open(controller)
         end
     end)
     local repair = open and className(open) == Repair.LIST
+    forgetClosed(closed)
+    if not repair then forgetClosed(closedBench) end        -- its list may still need it
     if bench then Repair.watch(bench) elseif not repair then Repair.reset() end
     if not open then return openPlayerScreen(controller) end
     bench = bench or hidden         -- in case the game hides it behind the list
