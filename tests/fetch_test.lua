@@ -1,7 +1,7 @@
 -- Tests counting and fetching against a small stand-in for the game.
 -- Run from the repository's folder: lua5.4 tests/fetch_test.lua
 
-package.path = "IcarusBenchFetch/Scripts/?.lua;" .. package.path
+package.path = "IcarusVanillaPlus_BenchFetch/Scripts/?.lua;" .. package.path
 
 local FRAME = 0.016
 

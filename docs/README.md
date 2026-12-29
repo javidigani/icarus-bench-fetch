@@ -1,17 +1,13 @@
 # Docs
 
-| File | What it is |
-| --- | --- |
-| `crafting-simulation.html` | An interactive simulation of crafting with the mod at the Machining Bench. Pick one of three recipes, change what the boxes hold, use the switch and the amount buttons, and press CRAFT. |
+Extra material for the bench fetch mod. None of it is needed to play, and the mod doesn't load any of it. How the mod works is in the [main README](../README.md).
 
-## Opening the simulation
+## [simulation.html](simulation.html)
 
-GitHub shows the page's code, not the page. Download `crafting-simulation.html` and open it in a browser. It is one file and needs no install. Online, it loads two fonts from Google Fonts; offline, it uses the computer's own.
+Crafting with the mod at the Machining Bench. Pick one of three recipes, change what the boxes hold, use the switch and the amount buttons, and press CRAFT. A line at the top explains what happens and suggests what to try next.
 
-## What is simplified
+GitHub shows the file as code. To use it, open it on GitHub, press **Download raw file**, and open the download in a browser. It is a single file that needs no internet connection.
 
-- The window, item pictures and starting amounts come from screenshots of the game, and the recipes from the game's data. The fonts are close matches.
-- How items are split between boxes is made up, and your backpack and the bench count as one stock.
-- Repairs are not included.
+The item pictures come from screenshots of the game, and the recipes from its data. The pictures belong to the makers of Icarus and are not covered by this repository's license. The amounts are made up, your backpack and the bench count as one stock, and the bench window is wider and lower than in the game.
 
-The item pictures belong to the makers of Icarus and are not covered by this repository's license.
+The page contains the fonts Oxanium and Saira, which are under the [SIL Open Font License 1.1](https://openfontlicense.org) and not under this repository's license.

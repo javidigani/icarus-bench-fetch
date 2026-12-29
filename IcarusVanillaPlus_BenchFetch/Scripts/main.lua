@@ -1,9 +1,15 @@
--- IcarusBenchFetch
+-- IcarusVanillaPlus_BenchFetch
 -- Adds to the game's bench windows how much of each ingredient is in the storage boxes around the
 -- bench. While the switch is on and the boxes hold everything that is missing, the Craft button
 -- can be used: a click brings only the missing amounts and then crafts. The OK button of
 -- the repair bench's list of repairs works the same way. Ingredients that nearby boxes cover show
 -- purple in the game's own tiles. Nothing moves without a click.
+
+local Renamed = require("renamed")
+if Renamed.oldCopyIsOn(debug.getinfo(1, "S").source:gsub("^@", ""):match("^(.*)[/\\][Ss]cripts[/\\]") or ".") then
+    print("[IcarusVanillaPlus_BenchFetch] " .. Renamed.MESSAGE .. "\n")
+    return
+end
 
 local Tracker = require("tracker")
 local UI = require("ui")
@@ -23,7 +29,7 @@ local CRAFT_HINT = "CRAFT fetches only what's missing, then crafts."
 local REPAIR_HINT = "OK fetches only what's missing, then repairs."
 local RESULT_SECONDS = 5        -- how long to say that a craft was started
 
-local function log(msg) print("[IcarusBenchFetch] " .. msg .. "\n") end
+local function log(msg) print("[IcarusVanillaPlus_BenchFetch] " .. msg .. "\n") end
 for _, part in ipairs({ Tracker, UI, Contents, Items, Sounds, Window, Nearby, Fetch, Repair, Queue, Craft, require("tiles"), require("fonts") }) do part.log = log end
 
 local valid = UI.valid
