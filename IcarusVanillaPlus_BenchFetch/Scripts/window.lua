@@ -1,5 +1,5 @@
--- Finds the open bench window, reads what its recipe still lacks, and adds the lines with the
--- amounts nearby and the switch.
+-- Finds the open bench window or the player's own crafting screen, reads what its recipe still
+-- lacks, and adds the lines with the amounts nearby and the switch.
 -- Widgets are kept by path only, because the game frees its windows when it likes.
 
 local Tracker = require("tracker")
@@ -16,8 +16,10 @@ local Window = { log = function(_) end }
 local CLASSES = { UMG_Processor_C = true, UMG_Processor_ShowInput_C = true, [Repair.LIST] = true }
 local SWITCH_SIZE, STATUS_SIZE = 13, 12
 local MAX_DEPTH = 60            -- only a stop for the unexpected
-local SCALE = 1.7               -- the game lays this window out for 3840 x 2160 and shrinks it to fit
-local LINE_WIDTH = 450          -- where a line wraps; the column is 550 wide
+-- The game lays its windows out for 3840 x 2160 and shrinks them to fit. wrap: where a line wraps.
+-- The player's screen has a narrower column and less room under it.
+local BENCH_LOOK = { scale = 1.7, wrap = 450 }
+local PLAYER_LOOK = { scale = 1.45, wrap = 420 }
 
 local valid, pad, find = UI.valid, UI.pad, UI.find
 
@@ -63,9 +65,9 @@ end
 
 -- The box with the required materials and the craft button: the nearest vertical box around the
 -- materials. What is added to it lands right under the craft button.
-local function columnOf(screen, repair)
-    if repair then return screen.WidgetTree.RootWidget end      -- the repair list is one column
-    local w = around(screen.RequiredElements)
+local function columnOf(screen, grid)
+    if not grid then return screen.WidgetTree.RootWidget end    -- the repair list is one column
+    local w = around(grid)
     for _ = 1, MAX_DEPTH do
         if not w then break end
         if className(w) == "VerticalBox" then return w end
@@ -74,13 +76,13 @@ local function columnOf(screen, repair)
     error("the window has no column to add to")
 end
 
-local function add(screen, repair)
-    local column, tree = columnOf(screen, repair), screen.WidgetTree
-    local s = SCALE
+local function add(screen, grid, look)
+    local column, tree = columnOf(screen, grid), screen.WidgetTree
+    local s = look.scale
     local function size(n) return math.floor(n * s + 0.5) end
     local widget, switch = UI.option(tree, "", size(SWITCH_SIZE), s)
     local status = UI.label(tree, "", "body", size(STATUS_SIZE), UI.MUTED)
-    status.WrapTextAt = LINE_WIDTH
+    status.WrapTextAt = look.wrap
     local content = UI.construct("VerticalBox", tree)
     local lines = UI.construct("VerticalBox", tree)
     content:AddChildToVerticalBox(lines):SetPadding(pad(2 * s, 0, 0, 5 * s))
@@ -89,7 +91,7 @@ local function add(screen, repair)
     column:AddChildToVerticalBox(content):SetPadding(pad(0, 6 * s, 0, 0))
     Window.log("switch added")
     return { root = UI.pathOf(content), switch = switch, status = UI.pathOf(status),
-        lines = UI.pathOf(lines), tree = UI.pathOf(tree), size = size(STATUS_SIZE), s = s, painted = {} }
+        lines = UI.pathOf(lines), tree = UI.pathOf(tree), size = size(STATUS_SIZE), s = s, wrap = look.wrap, painted = {} }
 end
 
 -- The window that asks the player to confirm a list of repairs, or nil.
@@ -102,11 +104,58 @@ local function popupOf(list)
     return nil
 end
 
--- The open bench window with our part in it: { path, screen, actor, panel, repairBench,
--- popup }, or nil. The last two are only there for a list of repairs: the window behind it and the
--- one around it. The objects are only good until the end of
--- the frame.
-function Window.open()
+-- Adds our part to a window if it isn't there yet. grid: its ingredient tiles, nil for a list of repairs.
+local function panelOf(screen, grid, look)
+    local path = UI.pathOf(screen)
+    if broken[path] then return nil end
+    if not (panels[path] and find(panels[path].root)) then
+        local ok, result = pcall(add, screen, grid, look)
+        if not ok then
+            broken[path] = true
+            Window.log("could not add to the window: " .. tostring(result))
+            return nil
+        end
+        panels[path] = result
+    end
+    return panels[path]
+end
+
+-- The crafting page of the player's own menu while it is on screen, or nil.
+local function playerScreen(controller)
+    local ui = controller.UserInterface
+    local menu = valid(ui) and ui.UMG_MainMenu or nil
+    if not valid(menu) or not menu:IsVisible() then return nil end
+    local screen, page = menu.UMG_Crafting, menu.MenuSwitcher:GetActiveWidget()
+    if not (valid(screen) and valid(page)) or UI.pathOf(page) ~= UI.pathOf(screen) then return nil end
+    return shown(screen) and screen or nil
+end
+
+local noScreen = nil            -- why the last look for it failed
+
+local function openPlayerScreen(controller)
+    local ok, screen = pcall(playerScreen, controller)      -- the title screen has no such menu
+    if not ok and tostring(screen) ~= noScreen then
+        noScreen = tostring(screen)
+        Window.log("no crafting screen to add to: " .. noScreen)
+    end
+    if not ok or not screen then return nil end
+    local processing, grid = screen.ProcessingComponent, screen.RequiredElementGrid
+    local actor = valid(processing) and processing:GetOwner() or nil
+    local panel = valid(actor) and panelOf(screen, grid, PLAYER_LOOK)
+    if not panel then return nil end
+    return { path = UI.pathOf(screen), screen = screen, actor = actor, panel = panel, grid = grid,
+        processing = processing, onPlayer = true }
+end
+
+local function processingOf(actor)
+    return actor:GetComponentByClass(StaticFindObject("/Script/Icarus.ProcessingComponent"))
+end
+
+-- The open window with our part in it, or nil: { path, screen, actor, panel, grid, processing,
+-- onPlayer, repairBench, popup }. actor: the bench, or the player in their own crafting screen
+-- (onPlayer). The last two are only there for a list of repairs: the window behind it and the one
+-- around it. The objects are only good until the end of the frame.
+function Window.open(controller)
     local open, bench, hidden = nil, nil, nil
     Tracker.each("bench", function(screen)
         local isBench, isShown = className(screen) == Repair.BENCH, shown(screen)
@@ -120,27 +169,17 @@ function Window.open()
     end)
     local repair = open and className(open) == Repair.LIST
     if bench then Repair.watch(bench) elseif not repair then Repair.reset() end
-    if not open then return nil end
+    if not open then return openPlayerScreen(controller) end
     bench = bench or hidden         -- in case the game hides it behind the list
     if repair and not bench then return nil end
-    local path, actor = UI.pathOf(open), (repair and bench or open).LinkedActor
-    if broken[path] or not valid(actor) then return nil end
-    local panel = panels[path]
-    if not (panel and find(panel.root)) then
-        local ok, result = pcall(add, open, repair)
-        if not ok then
-            broken[path] = true
-            Window.log("could not add to the window: " .. tostring(result))
-            return nil
-        end
-        panels[path], panel = result, result
-    end
-    return { path = path, screen = open, actor = actor, panel = panel, repairBench = repair and bench or nil,
+    local actor, grid = (repair and bench or open).LinkedActor, nil
+    if not valid(actor) then return nil end
+    if not repair then grid = open.RequiredElements end
+    local panel = panelOf(open, grid, BENCH_LOOK)
+    if not panel then return nil end
+    return { path = UI.pathOf(open), screen = open, actor = actor, panel = panel, grid = grid,
+        processing = not repair and processingOf(actor) or nil, repairBench = repair and bench or nil,
         popup = repair and popupOf(open) or nil }
-end
-
-local function processingOf(actor)
-    return actor:GetComponentByClass(StaticFindObject("/Script/Icarus.ProcessingComponent"))
 end
 
 -- The ingredients of the selected recipe, from the amounts the window itself shows, which already
@@ -148,11 +187,11 @@ end
 -- each being the amount for one craft and tiles the paths of the game's own tiles for it. Water, power and the like can't be fetched and are left out.
 function Window.ingredients(open, player)
     if open.repairBench then return Repair.materials(open.screen, open.actor, player) end
-    local list, grid = {}, open.screen.RequiredElements
+    local list, grid = {}, open.grid
     -- Benches that craft on their own show another page here, without a recipe to choose.
-    if open.screen.CraftAutoSwitcher:GetActiveWidgetIndex() ~= 0 then return list end
+    if not open.onPlayer and open.screen.CraftAutoSwitcher:GetActiveWidgetIndex() ~= 0 then return list end
     if not valid(grid) or not shown(grid) then return list end
-    local reserved = Queue.reserved(processingOf(open.actor))
+    local reserved = Queue.reserved(open.processing)
     for i = 0, grid:GetChildrenCount() - 1 do
         local w = grid:GetChildAt(i)
         local class = valid(w) and className(w) or ""
@@ -178,16 +217,30 @@ end
 function Window.recipe(open, ingredients)
     local parts = {}
     for i, g in ipairs(ingredients) do parts[i] = g.key .. " " .. g.each end
-    pcall(function() parts[#parts + 1] = open.screen.LastSelected.RowName:ToString() end)
+    pcall(function()
+        local selected = open.onPlayer and open.screen.Recipe or open.screen.LastSelected
+        parts[#parts + 1] = selected.RowName:ToString()
+    end)
     return table.concat(parts, "|")
+end
+
+-- True when the game has made the tiles again since the ingredients were read. The player's screen
+-- does that whenever something in the backpack changes.
+function Window.remade(open, ingredients)
+    if not open.onPlayer or not ingredients[1] then return false end
+    for i = 0, open.grid:GetChildrenCount() - 1 do
+        local w = open.grid:GetChildAt(i)
+        if valid(w) and UI.pathOf(w) == ingredients[1].tiles[1] then return false end
+    end
+    return true
 end
 
 -- The places to bring materials to, best first: the bench, then the player's backpack.
 -- Repair materials go to the backpack only, because the repair bench holds what is to be repaired.
+-- Without a bench there is only the backpack.
 function Window.targets(open, player)
-    if open.repairBench then return { player.BackpackInventory } end
-    local list = {}
-    local processing = processingOf(open.actor)
+    if open.repairBench or open.onPlayer then return { player.BackpackInventory } end
+    local list, processing = {}, open.processing
     local bench = valid(processing) and processing.Inventory or nil
     if not valid(bench) then bench = Contents.of(open.actor) end
     if valid(bench) then list[1] = bench end
@@ -214,7 +267,7 @@ local function updateLines(panel, ingredients, nearby)
         panel.shape, panel.items = shape, {}
         for i in ipairs(ingredients) do
             local widget, line = UI.line(tree, panel.size, panel.s)
-            find(line.text).WrapTextAt = LINE_WIDTH
+            find(line.text).WrapTextAt = panel.wrap
             holder:AddChildToVerticalBox(widget)
             panel.items[i] = line
         end

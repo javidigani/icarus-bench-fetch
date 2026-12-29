@@ -2,7 +2,8 @@
 -- Adds to the game's bench windows how much of each ingredient is in the storage boxes around the
 -- bench. While the switch is on and the boxes hold everything that is missing, the Craft button
 -- can be used: a click brings only the missing amounts and then crafts. The OK button of
--- the repair bench's list of repairs works the same way. Ingredients that nearby boxes cover show
+-- the repair bench's list of repairs works the same way, and so does the player's own crafting
+-- screen, with the boxes around the player. Ingredients that nearby boxes cover show
 -- purple in the game's own tiles. Nothing moves without a click.
 
 local Renamed = require("renamed")
@@ -102,14 +103,14 @@ end
 local function finishCraft(pc, open, now)
     if choice(open, Window.ingredients(open, pc.Pawn)) ~= order.what then
         say("Not crafted, because the recipe or the amount changed.")
-    elseif Craft.possible(open.screen) then
-        Craft.press(open.screen)
+    elseif Craft.possible(open) then
+        Craft.press(open)
         if order.moved > 0 then say("Fetched " .. order.moved .. " items, then started the craft.", now + RESULT_SECONDS) end
         log("pressed Craft")
     elseif now < order.till then
         return
     else
-        say("The materials are here, but the bench can't craft this now.")
+        say("The materials are here, but this can't be crafted now.")
     end
     order, nextLook = nil, 0
 end
@@ -158,8 +159,8 @@ local function look(pc, open, nearby)
         ready = use.repair and Repair.known() and open.popup ~= nil and enoughNearby(ingredients, nearby)
         return
     end
-    possible = Craft.possible(open.screen)
-    ready = use.craft and not possible and enoughNearby(ingredients, nearby) and Craft.onlyLacksMaterials(open.screen)
+    possible = Craft.possible(open)
+    ready = use.craft and not possible and enoughNearby(ingredients, nearby) and Craft.onlyLacksMaterials(open)
 end
 
 local function fetchDone(open, now)
@@ -199,7 +200,7 @@ local function tick()
     end
     if not address then return end
 
-    local open = Window.open()
+    local open = Window.open(pc)
     if not open then
         if bench then forget() end
         return
@@ -209,7 +210,7 @@ local function tick()
         forget()
         order, bench, nearby = same, open.path, nil     -- the new list is still the same order
     end
-    if now >= nextLook then
+    if now >= nextLook or Window.remade(open, ingredients) then
         nextLook = now + LOOK_SECONDS
         look(pc, open, nearby)
         if carried then
@@ -219,7 +220,8 @@ local function tick()
     end
     if resultTill and now >= resultTill then say("") end
     nearby = #ingredients > 0 and Nearby.count(open.actor, ingredients, now) or nil
-    local hint = ready and result == "" and (open.repairBench and REPAIR_HINT or CRAFT_HINT) or result
+    local hint = open.repairBench and REPAIR_HINT or not open.onPlayer and CRAFT_HINT or ""     -- no room for it there
+    hint = ready and result == "" and hint or result
     local which = open.repairBench and "repair" or "craft"
     if Window.update(open, ingredients, nearby, use[which], hint) then
         Sounds.play(pc, Sounds.CLICK)
