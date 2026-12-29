@@ -170,7 +170,7 @@ Look in `...\Win64\ue4ss\UE4SS.log` for lines starting with `[IcarusVanillaPlus_
 | `Scripts/ui.lua`, `Scripts/fonts.lua`, `Scripts/sounds.lua` | The look of what is added, with the game's own fonts and sounds |
 | `Scripts/tracker.lua` | Keeps track of boxes and windows without repeated scans |
 | `docs/` | An interactive simulation of the crafting window, see [docs/README.md](docs/README.md) |
-| `.github/` | Makes a draft release with the mod's zip, started by hand from the Actions tab |
+| `.github/` | Publishes a release with the mod's zip, started by hand from the Actions tab |
 | `tests/` | A test of fetching against a stand-in for the game: run `lua5.4 tests/fetch_test.lua` from the repository's folder |
 
 Tested with UE4SS v4.0.0 and the December 2026 version of Icarus, crafting at benches and by hand in single player.
