@@ -82,7 +82,7 @@ Both switches are on again after a restart of the game.
 
 With the switch off, the tiles are as the game made them.
 
-To try this without the game, download the [crafting simulation](docs/crafting-simulation.html) and open it in a browser.
+To try this without the game, download the [crafting simulation](docs/simulation.html) and open it in a browser.
 
 ### How fetching works
 
