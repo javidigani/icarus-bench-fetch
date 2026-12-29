@@ -1,5 +1,6 @@
 -- The game's own ingredient tiles: purple while the player lacks the ingredient but nearby boxes
--- hold enough of it. White numbers are easy to read on purple.
+-- hold enough of it, green while the recipe is being crafted. White numbers are easy to read on
+-- purple.
 
 local UI = require("ui")
 
@@ -19,69 +20,137 @@ local function frame()
     return UI.find(FRAME_PATH) or error("the game has no such frame")
 end
 
--- The game paints a recipe's tiles again whenever the materials change, so look each time.
-local function isPurple(tile)
+local GREEN_STATE, GREEN_IMAGE = 2, "Slot_Valid"     -- the game's own look for "enough"
+
+-- The game's own paint of one tile. It runs whenever the materials change.
+local PAINT = "/Game/UI/Components/UMG_RecipeElementBase.UMG_RecipeElementBase_C:UpdateStateRecipe"
+
+local function imageOf(tile)
     local image = tile.BackgroundImage.Brush.ResourceObject
-    return UI.valid(image) and image:GetFName():ToString() == FRAME
+    return UI.valid(image) and image:GetFName():ToString() or ""
 end
 
 local function scale(tile, size) tile.BackgroundImage:SetRenderScale({ X = size, Y = size }) end
 
-local function paint(tile, repair, purple, before)
-    if repair then
-        if purple ~= before then tile.Selectable:SetBrushColor(purple and PURPLE or REPAIR_RED) end
-    elseif not purple then
-        scale(tile, 1)
-        if isPurple(tile) then tile:UpdateStateRecipe(false, 0) end     -- the game picks the look
-    elseif not isPurple(tile) then
+-- look: "purple", "green", or nil for the game's own.
+local function paint(tile, look)
+    if look == "purple" then
+        if imageOf(tile) == FRAME then return end
         tile.BackgroundImage:SetBrushFromMaterial(frame())
         scale(tile, FRAME_SCALE)
         tile.UMG_RecipeItemAmount.Border_132:SetBrushColor(PURPLE)
+    elseif look == "green" then
+        if imageOf(tile) == GREEN_IMAGE then return end
+        scale(tile, 1)
+        tile:UpdateStateRecipe(true, GREEN_STATE)
+    else
+        scale(tile, 1)
+        tile:UpdateStateRecipe(false, 0)        -- the game picks the look
     end
 end
 
-local function covered(g, nearby, repair)
+local function paintRepair(tile, look, before)
+    if look ~= before then tile.Selectable:SetBrushColor(look and PURPLE or REPAIR_RED) end
+end
+
+-- What a tile of a recipe asks for: its key, "item" or "kind", the row's name, and the game's own
+-- input with the amount. Nil for anything else, such as water or what the recipe makes.
+function Tiles.ingredient(tile)
+    local class = tile:GetClass():GetFName():ToString()
+    local input, what, name
+    if class == "UMG_RecipeInputItem_C" then
+        input, what = tile.ItemInput, "item"
+        name = input.Element.RowName:ToString()
+    elseif class == "UMG_RecipeInputQuery_C" then
+        input, what = tile.QueryInput, "kind"
+        name = input.Query.RowName:ToString()
+    end
+    if not input or tile.Output or name == "None" then return nil end
+    return what .. " " .. name, what, name, input
+end
+
+local shown = nil               -- the open recipe: { grid, looks, painted }, looks by ingredient key
+local painting = false          -- the paint under way is ours
+
+local function lookFor(g, nearby, repair, making)
+    if making then return "green" end
     -- The repair list shows a material as missing also when only another one is short.
-    return (repair or g.missing > 0) and nearby[g.key] >= g.missing
+    return (repair or g.missing > 0) and nearby[g.key] >= g.missing and "purple" or nil
 end
 
-local function update(painted, ingredients, nearby, on, repair)
-    local wanted = {}
+local function update(painted, ingredients, nearby, on, open, making)
+    local repair = open.repairBench ~= nil
+    local grid = open.grid and UI.pathOf(open.grid) or nil
+    local before, looks, wanted = shown and shown.grid == grid and shown.looks or {}, {}, {}
     for _, g in ipairs(ingredients) do
-        local counting = not (nearby and nearby[g.key])
-        for _, path in ipairs(g.tiles) do
-            if on and counting then
-                wanted[path] = painted[path]
-            elseif on and covered(g, nearby, repair) then
-                wanted[path] = true
-            end
+        local look
+        if on and (making or nearby and nearby[g.key]) then
+            look = lookFor(g, nearby, repair, making)
+        elseif on then
+            look = before[g.key]                -- still counting
         end
+        looks[g.key] = look
+        for _, path in ipairs(g.tiles) do wanted[path] = look end
     end
-    for path in pairs(painted) do
+    shown = { grid = grid, looks = looks, painted = painted }
+    for path, look in pairs(painted) do
         if not wanted[path] then
             local tile = UI.find(path)
             painted[path] = nil
-            if tile then paint(tile, repair, false, true) end
+            if tile and repair then paintRepair(tile, nil, look) elseif tile then paint(tile, nil) end
         end
     end
-    for path in pairs(wanted) do
+    for path, look in pairs(wanted) do
         local tile = UI.find(path)
         if tile then
-            paint(tile, repair, true, painted[path] == true)
-            painted[path] = true
+            if repair then paintRepair(tile, look, painted[path]) else paint(tile, look) end
+            painted[path] = look
         end
     end
 end
 
 local broken = false
 
--- Call every frame. painted: the paths of the tiles that are purple now, kept by the caller.
--- on: whether nearby boxes are used. While they are being counted, tiles stay as they are.
+local hooked = false
+
+-- The game paints a tile again on every change of the materials, once for each item that is
+-- crafted. Ours goes back on right after that, in the same frame, so the tiles don't flicker.
+local function keepLooks()
+    if hooked or not UI.find(PAINT) then return end
+    hooked = true
+    RegisterHook(PAINT, function(context)
+        if painting or broken or not shown or not shown.grid then return end
+        painting = true
+        local ok, err = pcall(function()
+            local tile = context:get()
+            local grid = tile:GetParent()
+            if not UI.valid(grid) or UI.pathOf(grid) ~= shown.grid then return end
+            local look = shown.looks[Tiles.ingredient(tile) or ""]
+            if look then
+                paint(tile, look)
+                shown.painted[UI.pathOf(tile)] = look
+            end
+        end)
+        painting = false
+        if not ok then broken = true; Tiles.log("no purple tiles: error " .. tostring(err)) end
+    end)
+    Tiles.log("keeping the tiles from flickering")
+end
+
+-- Call every frame while a window is open. painted: how each tile that isn't the game's own look
+-- was painted, by path, kept by the caller. on: whether nearby boxes are used. making: the recipe
+-- is being crafted, so its tiles stay green. While boxes are being counted, tiles stay as they are.
 -- The colours are only a help, so a problem with them must not stop the rest of the mod.
 function Tiles.update(...)
     if broken then return end
+    painting = true
     local ok, err = pcall(update, ...)
+    painting = false
+    if ok then ok, err = pcall(keepLooks) end
     if not ok then broken = true; Tiles.log("no purple tiles: error " .. tostring(err)) end
 end
+
+-- Call when the window has closed.
+function Tiles.forget() shown = nil end
 
 return Tiles

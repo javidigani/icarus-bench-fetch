@@ -19,6 +19,12 @@ local PLAYER = {
 }
 local function partsOf(open) return open.onPlayer and PLAYER or BENCH end
 
+-- The name of the recipe on the screen, or nil.
+function Craft.recipeName(open)
+    local ok, name = pcall(function() return partsOf(open).recipe(open.screen).RowName:ToString() end)
+    return ok and name ~= "None" and name or nil
+end
+
 -- True when the game itself can craft the recipe with what the player and the bench hold.
 function Craft.possible(open)
     local screen, out = open.screen, {}

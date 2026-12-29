@@ -23,6 +23,7 @@ local Fetch = require("fetch")
 local Repair = require("repair")
 local Queue = require("queue")
 local Craft = require("craft")
+local Tiles = require("tiles")
 
 local LOOK_SECONDS = 0.25       -- how often to read the recipe's amounts again
 local ARRIVE_SECONDS = 2        -- how long to wait until the bench sees what was fetched
@@ -31,7 +32,7 @@ local REPAIR_HINT = "OK fetches only what's missing, then repairs."
 local RESULT_SECONDS = 5        -- how long to say that a craft was started
 
 local function log(msg) print("[IcarusVanillaPlus_BenchFetch] " .. msg .. "\n") end
-for _, part in ipairs({ Tracker, UI, Contents, Items, Sounds, Window, Nearby, Fetch, Repair, Queue, Craft, require("tiles"), require("fonts") }) do part.log = log end
+for _, part in ipairs({ Tracker, UI, Contents, Items, Sounds, Window, Nearby, Fetch, Repair, Queue, Craft, Tiles, require("fonts") }) do part.log = log end
 
 local valid = UI.valid
 
@@ -55,6 +56,7 @@ local ingredients, nextLook = {}, 0
 local recipe = nil              -- see Window.recipe
 local possible = false          -- the game itself can craft the recipe
 local ready = false             -- it can't, but it could with what is in nearby boxes
+local making = nil              -- the choice whose craft is under way, see lookAtQueue
 local carried = nil             -- a result to show in the next window: { text, till }
 
 local function say(text, till) result, resultTill = text, till end
@@ -78,6 +80,19 @@ local function enoughNearby(list, nearby)
     end
     return true
 end
+
+-- Notes whether the recipe on the screen is being crafted. Its materials have been brought by then,
+-- so the tiles stay green until it is done or the player chooses another amount.
+local function lookAtQueue(open)
+    local name = not open.repairBench and Craft.recipeName(open)
+    if not name or not Queue.holds(open.processing, name) then
+        making = nil
+    elseif not making then
+        making = choice(open, ingredients)
+    end
+end
+
+local function isMaking(open) return making ~= nil and #ingredients > 0 and making == choice(open, ingredients) end
 
 -- A click on Craft or OK while materials are missing: fetch them, then craft or repair.
 -- order: { repair, what, till, moved, listed }. what: the choice at the click. listed: the game was
@@ -106,6 +121,7 @@ local function finishCraft(pc, open, now)
     elseif Craft.possible(open) then
         Craft.press(open)
         if order.moved > 0 then say("Fetched " .. order.moved .. " items, then started the craft.", now + RESULT_SECONDS) end
+        making = order.what
         log("pressed Craft")
     elseif now < order.till then
         return
@@ -140,9 +156,10 @@ end
 local function forget()
     Repair.release()
     job, order, bench, recipe, ingredients, nextLook = nil, nil, nil, nil, {}, 0
-    possible, ready = false, false
+    possible, ready, making = false, false, nil
     say("")
     Nearby.reset()
+    Tiles.forget()
 end
 
 local function look(pc, open, nearby)
@@ -159,6 +176,7 @@ local function look(pc, open, nearby)
         ready = use.repair and Repair.known() and open.popup ~= nil and enoughNearby(ingredients, nearby)
         return
     end
+    lookAtQueue(open)
     possible = Craft.possible(open)
     ready = use.craft and not possible and enoughNearby(ingredients, nearby) and Craft.onlyLacksMaterials(open)
 end
@@ -223,7 +241,7 @@ local function tick()
     local hint = open.repairBench and REPAIR_HINT or not open.onPlayer and CRAFT_HINT or ""     -- no room for it there
     hint = ready and result == "" and hint or result
     local which = open.repairBench and "repair" or "craft"
-    if Window.update(open, ingredients, nearby, use[which], hint) then
+    if Window.update(open, ingredients, nearby, use[which], hint, isMaking(open)) then
         Sounds.play(pc, Sounds.CLICK)
         use[which], nextLook = not use[which], 0
         if not use[which] then ready = false end

@@ -183,8 +183,9 @@ function Window.open(controller)
 end
 
 -- The ingredients of the selected recipe, from the amounts the window itself shows, which already
--- count what the player carries, less what the queue still needs. Returns a list of { key, item or kind, each, missing, tiles },
--- each being the amount for one craft and tiles the paths of the game's own tiles for it. Water, power and the like can't be fetched and are left out.
+-- count what the player carries, less what the queue still needs. Returns a list of { key, item or
+-- kind, each, missing, tiles }, each being the amount for one craft and tiles the paths of the
+-- game's own tiles for it. Water, power and the like can't be fetched and are left out.
 function Window.ingredients(open, player)
     if open.repairBench then return Repair.materials(open.screen, open.actor, player) end
     local list, grid = {}, open.grid
@@ -194,17 +195,9 @@ function Window.ingredients(open, player)
     local reserved = Queue.reserved(open.processing)
     for i = 0, grid:GetChildrenCount() - 1 do
         local w = grid:GetChildAt(i)
-        local class = valid(w) and className(w) or ""
-        local input, what, name
-        if class == "UMG_RecipeInputItem_C" then
-            input, what = w.ItemInput, "item"
-            name = input.Element.RowName:ToString()
-        elseif class == "UMG_RecipeInputQuery_C" then
-            input, what = w.QueryInput, "kind"
-            name = input.Query.RowName:ToString()
-        end
-        if input and not w.Output and name ~= "None" then
-            local key = what .. " " .. name
+        local key, what, name, input
+        if valid(w) then key, what, name, input = Tiles.ingredient(w) end
+        if key then
             local missing = input.Count * math.max(1, w.Multiplier) + (reserved[key] or 0) - w.CurrentAmount
             list[#list + 1] = { key = key, [what] = name, each = input.Count,
                 missing = math.max(0, missing), tiles = { UI.pathOf(w) } }
@@ -282,8 +275,9 @@ local function updateLines(panel, ingredients, nearby)
 end
 
 -- Shows the ingredients, the switch, and a line of text under it. use: whether the switch is on.
--- Returns true when the player clicked it.
-function Window.update(open, ingredients, nearby, use, text)
+-- making: whether the
+-- recipe is being crafted. Returns true when the player clicked the switch.
+function Window.update(open, ingredients, nearby, use, text, making)
     local panel, usable = open.panel, #ingredients > 0
     local root, status = find(panel.root), find(panel.status)
     if not (root and status) then return false end
@@ -292,7 +286,7 @@ function Window.update(open, ingredients, nearby, use, text)
         root:SetVisibility(usable and UI.VISIBLE or UI.COLLAPSED)
     end
     if usable then updateLines(panel, ingredients, nearby) end
-    Tiles.update(panel.painted, ingredients, nearby, use, open.repairBench ~= nil)
+    Tiles.update(panel.painted, ingredients, nearby, use, open, making)
     if panel.text ~= text then
         panel.text = text
         status:SetText(FText(text))

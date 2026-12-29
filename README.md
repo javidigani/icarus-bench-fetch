@@ -98,7 +98,7 @@ Both switches are on again after a restart of the game.
 
 | Tile | Meaning |
 | --- | --- |
-| Green | You or the bench have enough. |
+| Green | You or the bench have enough, or the recipe on screen is being crafted. |
 | Purple | You don't have enough, but nearby boxes hold the rest. |
 | Red | Nearby boxes don't hold enough either. |
 
@@ -161,7 +161,7 @@ Look in `...\Win64\ue4ss\UE4SS.log` for lines starting with `[IcarusVanillaPlus_
 | `Scripts/window.lua` | Finds the open bench window or your own crafting screen, reads what's missing, and adds the lines and the switch |
 | `Scripts/craft.lua` | The game's CRAFT buttons, on benches and in your own crafting screen |
 | `Scripts/repair.lua` | The repair bench's list of repairs and its OK button |
-| `Scripts/tiles.lua` | The purple ingredient tiles |
+| `Scripts/tiles.lua` | The colors of the ingredient tiles |
 | `Scripts/nearby.lua`, `Scripts/contents.lua` | Counting what is in the boxes nearby |
 | `Scripts/fetch.lua` | Moving the missing amounts |
 | `Scripts/queue.lua`, `Scripts/items.lua` | What queued crafts still need, and the game's own item names and recipes |

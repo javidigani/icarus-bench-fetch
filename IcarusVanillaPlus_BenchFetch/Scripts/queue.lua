@@ -26,4 +26,17 @@ function Queue.reserved(processing)
     return totals
 end
 
+-- True while the recipe is being crafted or waits in the queue.
+function Queue.holds(processing, recipe)
+    if not UI.valid(processing) then return false end
+    local held = false
+    pcall(function()
+        held = processing.ProcessingItem.Recipe.RowName:ToString() == recipe
+        processing.ProcessingQueue:ForEach(function(_, element)
+            held = held or element:get().Recipe.RowName:ToString() == recipe
+        end)
+    end)
+    return held
+end
+
 return Queue
