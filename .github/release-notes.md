@@ -1,5 +1,9 @@
 Crafts with materials from nearby boxes: a switch under Craft fetches what is missing.
 
+## Changes
+
+- The line under Craft says "Fetched 1 item" instead of "Fetched 1 items".
+
 ## Install
 
 The easiest way is the [Icarus Vanilla+ Mod Manager](https://github.com/javidigani/icarus-vanilla-plus-mod-manager/releases).
@@ -10,4 +14,4 @@ Install it on your own PC. The [README](https://github.com/javidigani/icarus-van
 
 ## Status
 
-Tested in single player. Dedicated servers and playing with others have not been tried yet.
+This version has not been run in the game yet. Earlier versions were tested in single player. Dedicated servers and playing with others have not been tried yet.
