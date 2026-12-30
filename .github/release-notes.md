@@ -2,7 +2,7 @@ Crafts with materials from nearby boxes: a switch under Craft fetches what is mi
 
 ## Changes
 
-- The line under Craft says "Fetched 1 item" instead of "Fetched 1 items".
+- The CRAFT button no longer blinks while nearby boxes hold what you're missing.
 
 ## Install
 
@@ -14,4 +14,4 @@ Install it on your own PC. The [README](https://github.com/javidigani/icarus-van
 
 ## Status
 
-This version has not been run in the game yet. Earlier versions were tested in single player. Dedicated servers and playing with others have not been tried yet.
+The steady CRAFT button works in the game. Earlier versions were tested in single player. Dedicated servers and playing with others have not been tried yet.

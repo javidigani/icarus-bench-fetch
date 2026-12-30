@@ -164,6 +164,7 @@ local function forget()
     say("")
     Nearby.reset()
     Tiles.forget()
+    Craft.forget()
 end
 
 local function look(pc, open, nearby)
