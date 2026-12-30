@@ -121,7 +121,10 @@ local function finishCraft(pc, open, now)
         say("Not crafted, because the recipe or the amount changed.")
     elseif Craft.possible(open) then
         Craft.press(open)
-        if order.moved > 0 then say("Fetched " .. order.moved .. " items, then started the craft.", now + RESULT_SECONDS) end
+        if order.moved > 0 then
+            local items = order.moved == 1 and " item" or " items"
+            say("Fetched " .. order.moved .. items .. ", then started the craft.", now + RESULT_SECONDS)
+        end
         making = order.what
         log("pressed Craft")
     elseif now < order.till then
@@ -161,6 +164,7 @@ local function forget()
     say("")
     Nearby.reset()
     Tiles.forget()
+    Craft.forget()
 end
 
 local function look(pc, open, nearby)

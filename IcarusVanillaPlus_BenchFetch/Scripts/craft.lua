@@ -1,5 +1,6 @@
--- The game's Craft button, at a bench or in the player's own crafting screen: whether it can be used, switching it on while the missing materials
--- are in nearby boxes, and pressing it once they have arrived.
+-- The game's Craft button, at a bench or in the player's own crafting screen: whether it can be used,
+-- switching it on while the missing materials are in nearby boxes, and pressing it once they have
+-- arrived.
 
 local UI = require("ui")
 
@@ -73,21 +74,57 @@ local function addCover(open)
     open.panel.cover = cover
 end
 
--- on: the button can be used and its clicks are ours. Call every frame, because the game
--- switches the button off again whenever it looks at the recipe. possible: from Craft.possible.
+-- The game's own switch of a button.
+local SWITCH = "/Game/UI/Components/UMG_ButtonBase.UMG_ButtonBase_C:SetDisabled"
+
+local hooked, tries = false, 0
+local ours = nil                -- path of the Craft button while it has to stay on
+local switching = false         -- the switch under way is ours
+
+local function setDisabled(button, off)
+    switching = true
+    local ok, err = pcall(function() button:SetDisabled(off) end)
+    switching = false
+    if not ok then error(err, 0) end
+end
+
+-- The game looks at the recipe about once a second and switches the button off, because materials
+-- are missing. It goes back on right after that, in the same frame, so it doesn't blink.
+local function keepOn()
+    if hooked or tries >= 3 then return end
+    tries = tries + 1           -- looking for something that isn't there is slow
+    if not UI.find(SWITCH) then Craft.log("the game's switch of a button is not there"); return end
+    hooked = true
+    RegisterHook(SWITCH, function(context)
+        if switching or not ours then return end
+        local ok, err = pcall(function()
+            local button = context:get()
+            if UI.pathOf(button) == ours and not button.ImageButton:GetIsEnabled() then setDisabled(button, false) end
+        end)
+        if not ok then ours = nil; Craft.log("cannot keep the button on: " .. tostring(err)) end
+    end)
+    Craft.log("keeping the Craft button from blinking")
+end
+
+-- Call when the window has closed.
+function Craft.forget() ours = nil end
+
+-- on: the button can be used and its clicks are ours. Call every frame. possible: from Craft.possible.
 function Craft.take(open, on, possible)
     local button, panel = partsOf(open).button(open.screen), open.panel
-    if not on and not panel.taken then return end
+    if not on and not panel.taken then ours = nil; return end
     if on and not (panel.cover and UI.find(panel.cover.cb)) then addCover(open) end
     local cover = UI.find(panel.cover.cb)
-    if not cover then panel.taken = false; return end
+    if not cover then panel.taken, ours = false, nil; return end
+    ours = on and UI.pathOf(button) or nil
+    if on then keepOn() end
     if on ~= panel.taken then
         panel.taken = on
         cover:SetIsChecked(false)
         cover:SetVisibility(on and UI.VISIBLE or UI.COLLAPSED)
-        if not on and not possible then button:SetDisabled(true) end
+        if not on and not possible then setDisabled(button, true) end
     end
-    if on and not button.ImageButton:GetIsEnabled() then button:SetDisabled(false) end
+    if on and not button.ImageButton:GetIsEnabled() then setDisabled(button, false) end
 end
 
 -- True once for each click on the Craft button while it is ours. Call every frame.
