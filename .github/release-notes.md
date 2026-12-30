@@ -14,4 +14,4 @@ Install it on your own PC. The [README](https://github.com/javidigani/icarus-van
 
 ## Status
 
-This version has not been run in the game yet. Earlier versions were tested in single player. Dedicated servers and playing with others have not been tried yet.
+The steady CRAFT button works in the game. Earlier versions were tested in single player. Dedicated servers and playing with others have not been tried yet.
