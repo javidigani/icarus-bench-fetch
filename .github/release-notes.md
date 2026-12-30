@@ -2,7 +2,7 @@ Crafts with materials from nearby boxes: a switch under Craft fetches what is mi
 
 ## Changes
 
-- The line under Craft says "Fetched 1 item" instead of "Fetched 1 items".
+- The CRAFT button no longer blinks while nearby boxes hold what you're missing.
 
 ## Install
 
