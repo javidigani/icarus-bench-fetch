@@ -16,4 +16,4 @@ Install it on your own PC. The [README](https://github.com/javidigani/icarus-fie
 
 ## Status
 
-Tested in single player, including the list of recipes. The purple amounts in tooltips have not been tried in the game yet. Dedicated servers and playing with others have not been tried yet.
+Tested in single player. Dedicated servers and playing with others have not been tried yet.
