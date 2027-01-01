@@ -86,4 +86,22 @@ function Items.inputs(recipe)
     return list
 end
 
+local others = {}               -- by recipe, from the last time they were read
+
+-- What a recipe takes besides items: { resources, container }. resources: a list of { type, units },
+-- such as water. container: whether it fills one, so there has to be one.
+function Items.otherNeeds(recipe)
+    if others[recipe] then return others[recipe] end
+    local needs = { resources = {}, container = false }
+    local row = rowOf("recipes", recipe)
+    if not row then return needs end
+    row.ResourceInputs:ForEach(function(_, element)
+        local input = element:get()
+        needs.resources[#needs.resources + 1] = { type = input.Type.Value:ToString(), units = input.RequiredUnits }
+    end)
+    needs.container = row.Container.Value:ToString() ~= "None"
+    others[recipe] = needs
+    return needs
+end
+
 return Items

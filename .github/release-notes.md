@@ -2,7 +2,8 @@ Crafts with materials from nearby boxes: a switch under Craft fetches what is mi
 
 ## Changes
 
-- Icarus Vanilla+ is now called **Icarus Field Kit**, and the mod's folder is called `IcarusFieldKit_BenchFetch`. Nothing else has changed.
+- The list of recipes now counts nearby boxes too: what you can craft with them shows in full color and under the game's **CRAFTABLE** filter.
+- Icarus Vanilla+ is now called **Icarus Field Kit**, and the mod's folder is called `IcarusFieldKit_BenchFetch`.
 
 ## Install
 
@@ -14,4 +15,4 @@ Install it on your own PC. The [README](https://github.com/javidigani/icarus-fie
 
 ## Status
 
-The steady CRAFT button works in the game. Earlier versions were tested in single player. Dedicated servers and playing with others have not been tried yet.
+The list of recipes counting nearby boxes is new and has not been tried in the game yet. The rest was tested in single player. Dedicated servers and playing with others have not been tried yet.

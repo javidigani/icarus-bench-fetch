@@ -18,14 +18,32 @@ local counted = nil             -- the last full count: { [ingredient key] = num
 local round = nil               -- a count under way: { boxes, at, totals }
 local nextRound = 0
 local described = nil
+local all = nil                 -- the last full count of everything: { [ingredient key] = number }
+local kinds, newKind = {}, false        -- the kinds of items that recipes ask for
 
 -- Forgets the counts, for another bench or recipe.
 function Nearby.reset() counted, round, nextRound = nil, nil, 0 end
 
+-- Forgets everything, for when the window has closed.
+function Nearby.forget()
+    Nearby.reset()
+    all = nil
+end
+
+-- Has an ingredient counted from now on. Only needed for kinds of items, such as any wood.
+function Nearby.want(key)
+    local kind = key:match("^kind (.+)")
+    if kind and not kinds[kind] then kinds[kind], newKind = true, true end
+end
+
+-- Everything in the boxes, by ingredient key, or nil until the first count is done. The table is a
+-- new one after each count. It stays while another recipe is chosen.
+function Nearby.all() return all end
+
 function Nearby.onWorld()
     Tracker.clear("boxes")
     Tracker.seed("boxes")
-    Nearby.reset()
+    Nearby.forget()
 end
 
 -- The storage boxes around the bench, nearest first, as paths of their inventories.
@@ -41,38 +59,41 @@ function Nearby.boxes(bench)
     return list
 end
 
-local function addBox(inventory, ingredients, totals)
-    local held = {}
-    for _, stack in ipairs(Contents.stacks(inventory)) do held[stack.item] = (held[stack.item] or 0) + stack.count end
-    if next(held) then round.filled = round.filled + 1 end
-    for _, g in ipairs(ingredients) do
-        local n = held[g.item] or 0
-        if g.kind then
-            local query = Items.query(g.kind)
-            n = query and next(held) and inventory:FindItemCountByQuery(query) or 0
-        end
-        totals[g.key] = totals[g.key] + n
+-- Adds what an inventory holds to totals, by ingredient key. Returns whether it holds anything.
+function Nearby.add(inventory, totals)
+    local stacks = Contents.stacks(inventory)
+    if not stacks[1] then return false end
+    for _, stack in ipairs(stacks) do
+        local key = "item " .. stack.item
+        totals[key] = (totals[key] or 0) + stack.count
     end
+    for kind in pairs(kinds) do
+        local key, query = "kind " .. kind, Items.query(kind)
+        totals[key] = (totals[key] or 0) + (query and inventory:FindItemCountByQuery(query) or 0)
+    end
+    return true
 end
 
--- Does the next bit of counting. Call every frame while a recipe is shown.
+-- Does the next bit of counting. Call every frame while a window is open.
 -- Returns the counts by ingredient key, or nil until the first count is done.
 function Nearby.count(bench, ingredients, now)
     if not round then
-        if now < nextRound then return counted end
-        round = { boxes = Nearby.boxes(bench), at = 0, filled = 0, totals = {} }
-        for _, g in ipairs(ingredients) do round.totals[g.key] = 0 end
+        for _, g in ipairs(ingredients) do Nearby.want(g.key) end
+        if now < nextRound and not newKind then return counted end
+        round, newKind = { boxes = Nearby.boxes(bench), at = 0, filled = 0, totals = {} }, false
     end
     round.at = round.at + 1
     local box = round.boxes[round.at]
     if box then
         local inventory = UI.find(box.path)
-        if inventory then addBox(inventory, ingredients, round.totals) end
+        if inventory and Nearby.add(inventory, round.totals) then round.filled = round.filled + 1 end
     end
     if round.at >= #round.boxes then
         local summary = string.format("counted %d boxes in range, %d with something in them", #round.boxes, round.filled)
         if summary ~= described then described = summary; Nearby.log(summary) end
-        counted, round, nextRound = round.totals, nil, now + AGAIN_SECONDS
+        all, counted = round.totals, {}
+        for _, g in ipairs(ingredients) do counted[g.key] = all[g.key] or 0 end
+        round, nextRound = nil, now + AGAIN_SECONDS
     end
     return counted
 end

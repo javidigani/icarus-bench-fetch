@@ -4,7 +4,8 @@
 -- can be used: a click brings only the missing amounts and then crafts. The OK button of
 -- the repair bench's list of repairs works the same way, and so does the player's own crafting
 -- screen, with the boxes around the player. Ingredients that nearby boxes cover show
--- purple in the game's own tiles. Nothing moves without a click.
+-- purple in the game's own tiles, and the list of recipes shows what they make possible as craftable.
+-- Nothing moves without a click.
 
 local Renamed = require("renamed")
 if Renamed.oldCopyIsOn(debug.getinfo(1, "S").source:gsub("^@", ""):match("^(.*)[/\\][Ss]cripts[/\\]") or ".") then
@@ -24,6 +25,7 @@ local Repair = require("repair")
 local Queue = require("queue")
 local Craft = require("craft")
 local Tiles = require("tiles")
+local Recipes = require("recipes")
 local Bar = require("bar")
 
 local LOOK_SECONDS = 0.25       -- how often to read the recipe's amounts again
@@ -33,7 +35,7 @@ local REPAIR_HINT = "OK fetches only what's missing, then repairs."
 local RESULT_SECONDS = 5        -- how long to say that a craft was started
 
 local function log(msg) print("[IcarusFieldKit_BenchFetch] " .. msg .. "\n") end
-for _, part in ipairs({ Tracker, UI, Contents, Items, Sounds, Window, Nearby, Fetch, Repair, Queue, Craft, Tiles, require("fonts") }) do part.log = log end
+for _, part in ipairs({ Tracker, UI, Contents, Items, Sounds, Window, Nearby, Fetch, Repair, Queue, Craft, Tiles, Recipes, require("fonts") }) do part.log = log end
 
 local valid = UI.valid
 
@@ -162,9 +164,10 @@ local function forget()
     job, order, bench, recipe, ingredients, nextLook = nil, nil, nil, nil, {}, 0
     possible, ready, making = false, false, nil
     say("")
-    Nearby.reset()
+    Nearby.forget()
     Tiles.forget()
     Craft.forget()
+    Recipes.forget()
 end
 
 local function look(pc, open, nearby)
@@ -182,6 +185,7 @@ local function look(pc, open, nearby)
         return
     end
     lookAtQueue(open)
+    Recipes.learn(Craft.recipeName(open), ingredients)
     possible = Craft.possible(open)
     ready = use.craft and not possible and enoughNearby(ingredients, nearby) and Craft.onlyLacksMaterials(open)
 end
@@ -220,6 +224,7 @@ local function tick()
     if address ~= world then
         world = address
         forget()
+        Recipes.forget(true)
         if address then Window.onWorld(); Nearby.onWorld() end
     end
     if not address then return end
@@ -243,7 +248,9 @@ local function tick()
         end
     end
     if resultTill and now >= resultTill then say("") end
-    nearby = #ingredients > 0 and Nearby.count(open.actor, ingredients, now) or nil
+    local counts = (#ingredients > 0 or not open.repairBench) and Nearby.count(open.actor, ingredients, now)
+    nearby = #ingredients > 0 and counts or nil
+    if not open.repairBench then Recipes.update(open, pc, use.craft, now) end
     local hint = open.repairBench and REPAIR_HINT or not open.onPlayer and CRAFT_HINT or ""     -- no room for it there
     hint = ready and result == "" and hint or result
     local which = open.repairBench and "repair" or "craft"
