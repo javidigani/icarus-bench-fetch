@@ -16,4 +16,4 @@ Install it on your own PC. The [README](https://github.com/javidigani/icarus-fie
 
 ## Status
 
-The list of recipes counting nearby boxes runs in the game. The purple amounts in tooltips are new and have not been tried in the game yet. The rest was tested in single player. Dedicated servers and playing with others have not been tried yet.
+Tested in single player, including the list of recipes and its tooltips. Dedicated servers and playing with others have not been tried yet.
