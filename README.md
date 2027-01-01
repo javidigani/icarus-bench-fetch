@@ -107,13 +107,15 @@ Both switches are on again after a restart of the game.
 | Purple | You don't have enough, but nearby boxes hold the rest. |
 | Red | Nearby boxes don't hold enough either. |
 
+The first number on a tile is everything you can use: what you carry, what's in the bench and what's in nearby boxes. With 30 sulfur in a box, a recipe that takes 2 shows 30/2.
+
 With the switch off, the tiles are as the game made them.
 
 ### What the list of recipes shows
 
 The game shows a recipe in full color, and lists it under CRAFTABLE, when you and the bench hold enough for one craft. With the switch on, materials in nearby boxes count too. Recipes that also lack water, fuel or a container to fill stay gray. With the switch off, the list is as the game made it.
 
-In the tooltip of a recipe, the amounts are green, purple or red in the same way as the tiles.
+In the tooltip of a recipe, the amounts have the same numbers and colors as the tiles.
 
 If a talent makes something cheaper for you, the list uses the full price until you have clicked the recipe once.
 

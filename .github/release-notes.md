@@ -2,9 +2,7 @@ Crafts with materials from nearby boxes: a switch under Craft fetches what is mi
 
 ## Changes
 
-- The list of recipes now counts nearby boxes too: what you can craft with them shows in full color and under the game's **CRAFTABLE** filter.
-- In the tooltip of a recipe, amounts that nearby boxes cover are purple instead of red.
-- Icarus Vanilla+ is now called **Icarus Field Kit**, and the mod's folder is called `IcarusFieldKit_BenchFetch`.
+- The first number of a material now counts what's in nearby boxes too, in the recipe's tooltip and under **Required Elements**. With 30 sulfur in a box, a recipe that takes 2 shows 30/2 instead of 0/2.
 
 ## Install
 
@@ -16,4 +14,4 @@ Install it on your own PC. The [README](https://github.com/javidigani/icarus-fie
 
 ## Status
 
-Tested in single player. Dedicated servers and playing with others have not been tried yet.
+The new numbers have not been tried in the game yet. The rest was tested in single player. Dedicated servers and playing with others have not been tried yet.

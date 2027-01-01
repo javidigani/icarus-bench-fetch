@@ -176,7 +176,7 @@ local function look(pc, open, nearby)
     if now ~= recipe then
         recipe, nearby = now, nil
         if not (job or order) then say("") end
-        Nearby.reset()
+        Nearby.again()
     end
     possible, ready = false, false
     if #ingredients == 0 then return end
@@ -254,7 +254,7 @@ local function tick()
     local hint = open.repairBench and REPAIR_HINT or not open.onPlayer and CRAFT_HINT or ""     -- no room for it there
     hint = ready and result == "" and hint or result
     local which = open.repairBench and "repair" or "craft"
-    if Window.update(open, ingredients, nearby, use[which], hint, isMaking(open)) then
+    if Window.update(open, ingredients, nearby, use[which], hint, isMaking(open), (job or order) ~= nil) then
         Sounds.play(pc, Sounds.CLICK)
         use[which], nextLook = not use[which], 0
         if not use[which] then ready = false end

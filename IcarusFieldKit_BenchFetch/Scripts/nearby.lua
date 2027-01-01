@@ -14,20 +14,25 @@ local AGAIN_SECONDS = 2         -- how long to wait before counting again
 
 Tracker.add("boxes", "/Script/Icarus.Deployable", "Deployable", function(_, _, object) return Box.is(object) end)
 
-local counted = nil             -- the last full count: { [ingredient key] = number }
+local stale = false             -- something was fetched since the last full count
 local round = nil               -- a count under way: { boxes, at, totals }
 local nextRound = 0
 local described = nil
 local all = nil                 -- the last full count of everything: { [ingredient key] = number }
 local kinds, newKind = {}, false        -- the kinds of items that recipes ask for
 
--- Forgets the counts, for another bench or recipe.
-function Nearby.reset() counted, round, nextRound = nil, nil, 0 end
+-- Starts counting again. Until that is done, the last counts stay in use.
+function Nearby.again() round, nextRound = nil, 0 end
+
+-- The same for when something was fetched, which makes the last counts wrong.
+function Nearby.reset()
+    Nearby.again()
+    stale = true
+end
 
 -- Forgets everything, for when the window has closed.
 function Nearby.forget()
-    Nearby.reset()
-    all = nil
+    all, stale, round, nextRound = nil, false, nil, 0
 end
 
 -- Has an ingredient counted from now on. Only needed for kinds of items, such as any wood.
@@ -74,12 +79,22 @@ function Nearby.add(inventory, totals)
     return true
 end
 
+local function countsOf(ingredients)
+    if not all or stale then return nil end
+    local counts = {}
+    for _, g in ipairs(ingredients) do
+        counts[g.key] = all[g.key] or (g.key:find("^item ") and 0 or nil)
+    end
+    return counts
+end
+
 -- Does the next bit of counting. Call every frame while a window is open.
--- Returns the counts by ingredient key, or nil until the first count is done.
+-- Returns the counts of these ingredients by key, or nil until the first count is done. A kind of item
+-- that hasn't been counted yet is left out.
 function Nearby.count(bench, ingredients, now)
+    for _, g in ipairs(ingredients) do Nearby.want(g.key) end
     if not round then
-        for _, g in ipairs(ingredients) do Nearby.want(g.key) end
-        if now < nextRound and not newKind then return counted end
+        if now < nextRound and not newKind then return countsOf(ingredients) end
         round, newKind = { boxes = Nearby.boxes(bench), at = 0, filled = 0, totals = {} }, false
     end
     round.at = round.at + 1
@@ -91,11 +106,9 @@ function Nearby.count(bench, ingredients, now)
     if round.at >= #round.boxes then
         local summary = string.format("counted %d boxes in range, %d with something in them", #round.boxes, round.filled)
         if summary ~= described then described = summary; Nearby.log(summary) end
-        all, counted = round.totals, {}
-        for _, g in ipairs(ingredients) do counted[g.key] = all[g.key] or 0 end
-        round, nextRound = nil, now + AGAIN_SECONDS
+        all, stale, round, nextRound = round.totals, false, nil, now + AGAIN_SECONDS
     end
-    return counted
+    return countsOf(ingredients)
 end
 
 return Nearby
