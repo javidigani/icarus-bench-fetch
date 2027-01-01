@@ -28,8 +28,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      MOD: IcarusVanillaPlus_BenchFetch
-      NAME: Icarus Vanilla+ Bench Fetch
+      MOD: IcarusFieldKit_BenchFetch
+      NAME: Icarus Field Kit Bench Fetch
       VERSION: ${{ inputs.version }}
       TEST: ${{ inputs.test }}
       GH_TOKEN: ${{ github.token }}
