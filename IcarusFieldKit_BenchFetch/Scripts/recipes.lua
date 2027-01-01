@@ -7,6 +7,7 @@ local Contents = require("contents")
 local Items = require("items")
 local Nearby = require("nearby")
 local Queue = require("queue")
+local Tiles = require("tiles")
 
 local Recipes = { log = function(_) end }
 
@@ -31,6 +32,7 @@ local sweep = nil               -- a look at all recipes under way: { at, held, 
 local nextSweep, lastTotals = 0, nil
 local changed = false           -- the game has to filter the list again
 local described = nil
+local told = nil                -- what the tooltips were last painted with, as text
 local costs = {}                -- by recipe: what the game itself asked for, see Recipes.learn
 local setting, broken = false, false
 
@@ -83,7 +85,7 @@ function Recipes.learn(name, ingredients)
 end
 
 -- What the player and the bench hold: { [ingredient key] = amount }, less what the queue needs.
-local function holdings(open, character)
+local function holdings(open, character, reserved)
     local seen, held = {}, {}
     local function add(inventory)
         if not UI.valid(inventory) or seen[UI.pathOf(inventory)] then return end
@@ -93,7 +95,7 @@ local function holdings(open, character)
     add(character.BackpackInventory)
     add(character.QuickbarInventory)
     if UI.valid(open.processing) then add(open.processing.Inventory) end
-    for key, count in pairs(Queue.reserved(open.processing)) do held[key] = (held[key] or 0) - count end
+    for key, count in pairs(reserved) do held[key] = (held[key] or 0) - count end
     return held
 end
 
@@ -108,7 +110,7 @@ local function probe(open, controller)
     return tile
 end
 
-local noProbe, told = false, {}
+local noProbe, checked = false, {}
 
 local function hasResource(open, controller, resource)
     local key, enough = resource.type .. " " .. resource.units, sweep.enough
@@ -118,7 +120,7 @@ local function hasResource(open, controller, resource)
         tile.RequiredResourceAmount = resource.units
         tile:CheckElement(check)
         enough[key] = check.bCanSatisfy == true
-        if not told[key] then told[key] = true; Recipes.log("first check of " .. key .. ": " .. tostring(check.bCanSatisfy)) end
+        if not checked[key] then checked[key] = true; Recipes.log("first check of " .. key .. ": " .. tostring(check.bCanSatisfy)) end
     end
     return enough[key]
 end
@@ -175,6 +177,18 @@ local function lookAt(open, controller, widget, nearby)
     if want and not entry.own then sweep.marks = sweep.marks + 1 end
 end
 
+-- Hands the tooltips of the recipes what nearby boxes hold. The game paints a tooltip only when it is
+-- told that materials have changed, so it has to hear about changes in the boxes too.
+local function updateTooltips(list, nearby, reserved)
+    Tiles.supply(nearby, reserved)
+    local parts = {}
+    for key, count in pairs(nearby or {}) do parts[#parts + 1] = key .. "=" .. count end
+    for key, count in pairs(nearby and reserved or {}) do parts[#parts + 1] = key .. "-" .. count end
+    table.sort(parts)
+    local text = table.concat(parts, "|")
+    if text ~= told then told = text; list:UpdateTrigger() end
+end
+
 local function update(open, controller, on, now)
     local list = open.screen.UMG_RecipeList
     local grid = UI.valid(list) and list.Grid or nil
@@ -195,7 +209,9 @@ local function update(open, controller, on, now)
     if not hooked then return end
     if not sweep then
         if now < nextSweep then return end
-        sweep = { at = 0, used = {}, enough = {}, marks = 0, held = nearby and holdings(open, controller.Pawn) }
+        local reserved = Queue.reserved(open.processing)
+        sweep = { at = 0, used = {}, enough = {}, marks = 0, held = nearby and holdings(open, controller.Pawn, reserved) }
+        updateTooltips(list, on and nearby or nil, reserved)
     end
     local count = grid:GetChildrenCount()
     for _ = 1, PER_FRAME do
@@ -225,7 +241,7 @@ end
 
 -- Call when the window has closed. world: the game has loaded another one.
 function Recipes.forget(world)
-    known, sweep, nextSweep, lastTotals, changed = nil, nil, 0, nil, false
+    known, sweep, nextSweep, lastTotals, changed, told = nil, nil, 0, nil, false, nil
     bench, benchGrid = {}, nil
     if world then player = {} end
 end

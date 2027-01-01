@@ -113,6 +113,8 @@ With the switch off, the tiles are as the game made them.
 
 The game shows a recipe in full color, and lists it under CRAFTABLE, when you and the bench hold enough for one craft. With the switch on, materials in nearby boxes count too. Recipes that also lack water, fuel or a container to fill stay gray. With the switch off, the list is as the game made it.
 
+In the tooltip of a recipe, the amounts are green, purple or red in the same way as the tiles.
+
 If a talent makes something cheaper for you, the list uses the full price until you have clicked the recipe once.
 
 To try this without the game, download the [crafting simulation](docs/simulation.html) and open it in a browser.

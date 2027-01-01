@@ -35,11 +35,14 @@ package.loaded.nearby = {
     want = function(key) wanted[key] = true end,
     add = function(_, totals) for key, n in pairs(carried) do totals[key] = (totals[key] or 0) + n end end,
 }
+local supplied
+package.loaded.tiles = { supply = function(nearby) supplied = nearby end }
 local Recipes = require("recipes")
 
 local list, grid = object("List", "UMG_RecipeList_C"), object("Grid", "UniformGridPanel")
 local entries = {}
 list.Grid, list.ValidOnlyValue = grid, true
+function list:UpdateTrigger() end
 function list:Filter() for _, e in pairs(entries) do e.listed = e.Valid end end
 function grid:GetChildrenCount() return #entries end
 function grid:GetChildAt(i) return entries[i + 1] end
@@ -92,7 +95,9 @@ carried = { ["item Exotic"] = 1 }; gameLooks(); run(true)
 check("leaves the game's own marks", "on on on")
 boxes = { ["item Wood"] = 7 }; carried = { ["item Wood"] = 4 }; gameLooks(); run(true)
 check("adds up what is carried and nearby", "on off off")
+assert(supplied == boxes)
 run(false)
+assert(supplied == nil)
 check("switched off: as in the normal game", "off off off")
 run(true); Recipes.forget(); boxes = {}; run(true)
 check("opened again after the boxes were emptied", "off off off")

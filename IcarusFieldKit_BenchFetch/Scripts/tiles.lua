@@ -1,6 +1,6 @@
 -- The game's own ingredient tiles: purple while the player lacks the ingredient but nearby boxes
 -- hold enough of it, green while the recipe is being crafted. White numbers are easy to read on
--- purple.
+-- purple. The numbers in the tooltips of the list of recipes turn purple in the same way.
 
 local UI = require("ui")
 
@@ -57,15 +57,18 @@ local function paintRepair(tile, look, before)
     if look ~= before then tile.Selectable:SetBrushColor(look and PURPLE or REPAIR_RED) end
 end
 
+-- The same in a recipe's tooltip.
+local TOOLTIP_ITEM, TOOLTIP_KIND = "UMG_RecipeToolTipElementItem_C", "UMG_RecipeToolTipElementQuery_C"
+
 -- What a tile of a recipe asks for: its key, "item" or "kind", the row's name, and the game's own
 -- input with the amount. Nil for anything else, such as water or what the recipe makes.
 function Tiles.ingredient(tile)
     local class = tile:GetClass():GetFName():ToString()
     local input, what, name
-    if class == "UMG_RecipeInputItem_C" then
+    if class == "UMG_RecipeInputItem_C" or class == TOOLTIP_ITEM then
         input, what = tile.ItemInput, "item"
         name = input.Element.RowName:ToString()
-    elseif class == "UMG_RecipeInputQuery_C" then
+    elseif class == "UMG_RecipeInputQuery_C" or class == TOOLTIP_KIND then
         input, what = tile.QueryInput, "kind"
         name = input.Query.RowName:ToString()
     end
@@ -75,6 +78,7 @@ end
 
 local shown = nil               -- the open recipe: { grid, looks, painted }, looks by ingredient key
 local painting = false          -- the paint under way is ours
+local supply = nil              -- for the tooltips: { nearby, reserved }, see Tiles.supply
 
 local function lookFor(g, nearby, repair, making)
     if making then return "green" end
@@ -115,20 +119,36 @@ end
 
 local broken = false
 
+-- A number in a tooltip, right after the game painted it: purple when nearby boxes hold the rest.
+local function paintTooltip(tile)
+    local key, _, _, input = Tiles.ingredient(tile)
+    if not key then return end
+    local missing = input.Count * math.max(1, tile.Multiplier) + (supply.reserved[key] or 0) - tile.CurrentAmount
+    if missing > 0 and (supply.nearby[key] or 0) >= missing then
+        tile.UMG_RecipeItemAmount.Border_132:SetBrushColor(PURPLE)
+    end
+end
+
 local hooked, tries = false, 0
 
 -- The game paints a tile again on every change of the materials, once for each item that is
 -- crafted. Ours goes back on right after that, in the same frame, so the tiles don't flicker.
 local function keepLooks()
-    if hooked or tries >= 3 or not (shown and shown.grid and next(shown.looks)) then return end
+    if hooked or tries >= 3 or not (supply or shown and shown.grid and next(shown.looks)) then return end
     tries = tries + 1           -- looking for something that isn't there is slow
     if not UI.find(PAINT) then Tiles.log("the game's paint of a tile is not there"); return end
     hooked = true
     RegisterHook(PAINT, function(context)
-        if painting or broken or not shown or not shown.grid then return end
+        if painting or broken or not (supply or shown and shown.grid) then return end
         painting = true
         local ok, err = pcall(function()
             local tile = context:get()
+            local class = tile:GetClass():GetFName():ToString()
+            if class == TOOLTIP_ITEM or class == TOOLTIP_KIND then
+                if supply then paintTooltip(tile) end
+                return
+            end
+            if not (shown and shown.grid) then return end
             local grid = tile:GetParent()
             if not UI.valid(grid) or UI.pathOf(grid) ~= shown.grid then return end
             local look = shown.looks[Tiles.ingredient(tile) or ""]
@@ -156,7 +176,11 @@ function Tiles.update(...)
     if not ok then broken = true; Tiles.log("no purple tiles: error " .. tostring(err)) end
 end
 
+-- For the tooltips of the list of recipes. nearby: what is in the boxes, by ingredient key, or nil
+-- while boxes aren't used. reserved: what the queue still needs, from Queue.reserved.
+function Tiles.supply(nearby, reserved) supply = nearby and { nearby = nearby, reserved = reserved } or nil end
+
 -- Call when the window has closed.
-function Tiles.forget() shown, loaded = nil, false end
+function Tiles.forget() shown, loaded, supply = nil, false, nil end
 
 return Tiles
