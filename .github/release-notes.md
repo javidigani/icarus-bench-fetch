@@ -14,4 +14,4 @@ Install it on your own PC. The [README](https://github.com/javidigani/icarus-fie
 
 ## Status
 
-The new numbers have not been tried in the game yet. The rest was tested in single player. Dedicated servers and playing with others have not been tried yet.
+Tested in single player. Dedicated servers and playing with others have not been tried yet.
